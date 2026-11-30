@@ -1,6 +1,7 @@
 import React, { useState, useMemo, useEffect, useRef, useId } from "react";
 import { supabase } from "./supabaseClient";
 import { DATA } from "./data.js";
+import { LegalModal, LegalLinks } from "./legal.jsx";
 
 // Optional: URL of the small backend server that connects this app to
 // Google Calendar automatically (no per-event click-through needed).
@@ -1270,7 +1271,7 @@ function ConsultationModal({ user, projectId, projectName, projectType, estimate
             <label className="flex items-start gap-2 mb-3 cursor-pointer">
               <input type="checkbox" checked={consent} onChange={(e) => setConsent(e.target.checked)} className={`mt-0.5 w-5 h-5 ${FOCUS_RING}`} />
               <span className="text-xs leading-relaxed" style={{ color: C.textMuted, fontFamily: "Assistant, sans-serif" }}>
-                אני מאשר/ת שיצרו איתי קשר בנוגע לשיחת ייעוץ, ושהפרטים שמסרתי, יחד עם סיכום האומדן שלי, יועברו לסטודיו.
+                אני מאשר/ת שיצרו איתי קשר בנוגע לשיחת ייעוץ, ושהפרטים שמסרתי, יחד עם סיכום האומדן שלי, יועברו לסטודיו, בהתאם למדיניות הפרטיות (מופיעה בתחתית העמוד).
               </span>
             </label>
 
@@ -4454,11 +4455,15 @@ function AuthScreen() {
   const [error, setError] = useState(null);
   const [signupDone, setSignupDone] = useState(false);
   const [showPw, setShowPw] = useState(false);
+  const [agree, setAgree] = useState(false);
+  const [legal, setLegal] = useState(null); // "terms" | "privacy" | null
+  const [resetSent, setResetSent] = useState(false);
 
   const switchMode = (m) => {
     setMode(m);
     setError(null);
     setShowPw(false);
+    setResetSent(false);
   };
 
   const handleSubmit = async (e) => {
@@ -4466,7 +4471,14 @@ function AuthScreen() {
     setError(null);
     setBusy(true);
     try {
-      if (mode === "signup") {
+      if (mode === "forgot") {
+        const { error: err } = await supabase.auth.resetPasswordForEmail(email, {
+          redirectTo: window.location.origin,
+        });
+        if (err) throw err;
+        setResetSent(true);
+      } else if (mode === "signup") {
+        if (!agree) throw new Error("__agree__");
         const { data, error: err } = await supabase.auth.signUp({ email, password });
         if (err) throw err;
         // אם אימות מייל כבוי, נוצר חיבור מיידי ואין צורך במסך "אשרי מייל"
@@ -4477,8 +4489,14 @@ function AuthScreen() {
       }
     } catch (err) {
       setError(
-        err.message === "Invalid login credentials"
+        err.message === "__agree__"
+          ? "יש לאשר את תנאי השימוש ומדיניות הפרטיות."
+          : err.message === "Invalid login credentials"
           ? "אימייל או סיסמה שגויים."
+          : err.message === "Email not confirmed"
+          ? "האימייל עוד לא אושר. בדקי את תיבת הדואר (וגם ספאם) ולחצי על קישור האימות."
+          : /rate limit/i.test(err.message || "")
+          ? "נשלחו יותר מדי בקשות. נסי שוב בעוד כמה דקות."
           : /already registered/i.test(err.message || "")
           ? "האימייל הזה כבר רשום. עברי ללשונית \"כניסה\"."
           : err.message || "משהו השתבש, נסי שוב."
@@ -4519,6 +4537,7 @@ function AuthScreen() {
         className="max-w-sm w-full rounded-2xl p-6"
         style={{ background: C.card, border: `1px solid ${C.border}` }}
       >
+        {mode !== "forgot" && (
         <div
           role="tablist"
           className="grid grid-cols-2 gap-1 p-1 rounded-xl mb-5"
@@ -4545,9 +4564,14 @@ function AuthScreen() {
             </button>
           ))}
         </div>
+        )}
 
         <p className="text-xs mb-4 text-center" style={{ color: C.textMuted, fontFamily: "Assistant, sans-serif" }}>
-          {mode === "login" ? "יש לך כבר חשבון? היכנסי עם האימייל והסיסמה." : "חשבון חדש? בחרי אימייל וסיסמה (לפחות 6 תווים)."}
+          {mode === "login"
+            ? "יש לך כבר חשבון? היכנסי עם האימייל והסיסמה."
+            : mode === "signup"
+            ? "חשבון חדש? בחרי אימייל וסיסמה (לפחות 6 תווים)."
+            : "הזיני את האימייל שלך ונשלח קישור לבחירת סיסמה חדשה."}
         </p>
 
         <label htmlFor="auth-email" className="text-xs font-semibold block mb-1" style={{ color: C.textMuted, fontFamily: "Assistant, sans-serif" }}>
@@ -4564,6 +4588,8 @@ function AuthScreen() {
           style={{ border: `1px solid ${C.border}`, background: C.cardAlt, color: C.text, fontFamily: "Assistant, sans-serif", fontSize: "16px" }}
         />
 
+        {mode !== "forgot" && (
+        <>
         <label htmlFor="auth-password" className="text-xs font-semibold block mb-1" style={{ color: C.textMuted, fontFamily: "Assistant, sans-serif" }}>
           סיסמה
         </label>
@@ -4601,6 +4627,38 @@ function AuthScreen() {
           </button>
         </div>
 
+        </>
+        )}
+
+        {mode === "login" && (
+          <button
+            type="button"
+            onClick={() => switchMode("forgot")}
+            className={`text-xs font-semibold -mt-2 mb-4 ${FOCUS_RING}`}
+            style={{ color: C.accentText, fontFamily: "Assistant, sans-serif" }}
+          >
+            שכחתי סיסמה
+          </button>
+        )}
+
+        {mode === "signup" && (
+          <label className="flex items-start gap-2 mb-4 cursor-pointer">
+            <input type="checkbox" checked={agree} onChange={(e) => setAgree(e.target.checked)} className={`mt-0.5 w-5 h-5 ${FOCUS_RING}`} />
+            <span className="text-xs leading-relaxed" style={{ color: C.textMuted, fontFamily: "Assistant, sans-serif" }}>
+              קראתי ואני מסכים/ה ל
+              <button type="button" onClick={() => setLegal("terms")} className="underline mx-0.5" style={{ color: C.accentText }}>תנאי השימוש</button>
+              ול
+              <button type="button" onClick={() => setLegal("privacy")} className="underline mx-0.5" style={{ color: C.accentText }}>מדיניות הפרטיות</button>
+            </span>
+          </label>
+        )}
+
+        {resetSent && (
+          <p role="status" className="text-xs mb-3" style={{ color: C.accentText, fontFamily: "Assistant, sans-serif" }}>
+            אם האימייל רשום אצלנו, נשלח אליו קישור לאיפוס הסיסמה. בדקי גם בתיקיית הספאם.
+          </p>
+        )}
+
         {error && (
           <p className="text-xs mb-3" style={{ color: "#9C4A24", fontFamily: "Assistant, sans-serif" }}>
             {error}
@@ -4613,9 +4671,91 @@ function AuthScreen() {
           className={`w-full py-3 min-h-[44px] rounded-xl text-sm font-bold ${FOCUS_RING}`}
           style={{ background: C.accent, color: C.cardAlt, fontFamily: "Heebo, sans-serif", opacity: busy ? 0.7 : 1 }}
         >
-          {busy ? "רגע..." : mode === "login" ? "כניסה לחשבון" : "יצירת חשבון"}
+          {busy ? "רגע..." : mode === "login" ? "כניסה לחשבון" : mode === "signup" ? "יצירת חשבון" : "שליחת קישור לאיפוס"}
         </button>
 
+        {mode === "forgot" && (
+          <button
+            type="button"
+            onClick={() => switchMode("login")}
+            className={`w-full mt-4 text-xs font-semibold ${FOCUS_RING}`}
+            style={{ color: C.accentText, fontFamily: "Assistant, sans-serif" }}
+          >
+            חזרה לכניסה
+          </button>
+        )}
+      </form>
+      <LegalLinks onOpen={setLegal} C={C} className="mt-4" />
+      {legal && <LegalModal kind={legal} onClose={() => setLegal(null)} C={C} />}
+    </div>
+  );
+}
+
+function ResetPasswordScreen({ onDone }) {
+  const [password, setPassword] = useState("");
+  const [showPw, setShowPw] = useState(false);
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState(null);
+
+  const submit = async (e) => {
+    e.preventDefault();
+    setError(null);
+    setBusy(true);
+    const { error: err } = await supabase.auth.updateUser({ password });
+    setBusy(false);
+    if (err) {
+      setError(err.message || "משהו השתבש, נסי שוב.");
+      return;
+    }
+    onDone();
+  };
+
+  return (
+    <div dir="rtl" lang="he" className="min-h-screen flex flex-col items-center justify-center px-6" style={{ background: C.bg }}>
+      <PageHeader />
+      <form onSubmit={submit} className="max-w-sm w-full rounded-2xl p-6" style={{ background: C.card, border: `1px solid ${C.border}` }}>
+        <h2 className="text-lg font-bold mb-1 text-center" style={{ color: C.text, fontFamily: "Heebo, sans-serif" }}>
+          בחירת סיסמה חדשה
+        </h2>
+        <p className="text-xs mb-4 text-center" style={{ color: C.textMuted, fontFamily: "Assistant, sans-serif" }}>
+          לפחות 6 תווים.
+        </p>
+        <div className="relative mb-4">
+          <input
+            type={showPw ? "text" : "password"}
+            required
+            minLength={6}
+            autoComplete="new-password"
+            aria-label="סיסמה חדשה"
+            value={password}
+            onChange={(e) => setPassword(e.target.value)}
+            className={`w-full rounded-xl pr-4 pl-14 py-3 min-h-[44px] text-sm ${FOCUS_RING}`}
+            style={{ border: `1px solid ${C.border}`, background: C.cardAlt, color: C.text, fontFamily: "Assistant, sans-serif", fontSize: "16px", direction: "ltr", textAlign: "left" }}
+          />
+          <button
+            type="button"
+            onClick={() => setShowPw((v) => !v)}
+            aria-label={showPw ? "הסתר סיסמה" : "הצג סיסמה"}
+            aria-pressed={showPw}
+            className={`absolute left-1 top-1/2 -translate-y-1/2 px-2 h-10 flex items-center justify-center rounded-lg text-xs font-semibold ${FOCUS_RING}`}
+            style={{ color: C.textMuted }}
+          >
+            {showPw ? "הסתר" : "הצג"}
+          </button>
+        </div>
+        {error && (
+          <p role="alert" className="text-xs mb-3" style={{ color: "#9C4A24", fontFamily: "Assistant, sans-serif" }}>
+            {error}
+          </p>
+        )}
+        <button
+          type="submit"
+          disabled={busy}
+          className={`w-full py-3 min-h-[44px] rounded-xl text-sm font-bold ${FOCUS_RING}`}
+          style={{ background: C.accent, color: C.cardAlt, fontFamily: "Heebo, sans-serif", opacity: busy ? 0.7 : 1 }}
+        >
+          {busy ? "רגע..." : "שמירת הסיסמה"}
+        </button>
       </form>
     </div>
   );
@@ -4623,10 +4763,13 @@ function AuthScreen() {
 
 export default function App() {
   const [session, setSession] = useState(undefined); // undefined = loading, null = logged out
+  const [recovering, setRecovering] = useState(false); // opened from a "reset password" email link
+  const [legal, setLegal] = useState(null);
 
   useEffect(() => {
     supabase.auth.getSession().then(({ data }) => setSession(data.session));
-    const { data: listener } = supabase.auth.onAuthStateChange((_event, newSession) => {
+    const { data: listener } = supabase.auth.onAuthStateChange((event, newSession) => {
+      if (event === "PASSWORD_RECOVERY") setRecovering(true);
       setSession(newSession);
     });
     return () => listener.subscription.unsubscribe();
@@ -4646,5 +4789,17 @@ export default function App() {
     return <AuthScreen />;
   }
 
-  return <Estimator user={session.user} onLogout={() => supabase.auth.signOut()} />;
+  if (recovering) {
+    return <ResetPasswordScreen onDone={() => setRecovering(false)} />;
+  }
+
+  return (
+    <>
+      <Estimator user={session.user} onLogout={() => supabase.auth.signOut()} />
+      <div dir="rtl" className="py-4" style={{ background: C.bg }}>
+        <LegalLinks onOpen={setLegal} C={C} />
+      </div>
+      {legal && <LegalModal kind={legal} onClose={() => setLegal(null)} C={C} />}
+    </>
+  );
 }
