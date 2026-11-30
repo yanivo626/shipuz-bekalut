@@ -629,8 +629,9 @@ async function deletePhoto(photoKey) {
 }
 
 // PDF files go to the same bucket as real files (no compression / re-encoding).
-// Max 10MB per file so a single upload can't eat the free-tier storage quota.
-const MAX_PDF_BYTES = 10 * 1024 * 1024;
+// Max 5MB per file and 10 PDFs per project so a single user can't eat the storage quota.
+const MAX_PDF_BYTES = 5 * 1024 * 1024;
+const MAX_PDFS_PER_PROJECT = 10;
 function pdfStoragePath(fileKey) {
   return `${_storageUserId}/${_storageProjectId}/${fileKey}.pdf`;
 }
@@ -2738,7 +2739,7 @@ function DocumentThumbnail({ doc, onOpen, onDelete }) {
   );
 }
 
-function GeneralDocUploadButton({ onAdd }) {
+function GeneralDocUploadButton({ onAdd, pdfCount = 0 }) {
   const inputId = useId();
   const [busy, setBusy] = useState(false);
   const [label, setLabel] = useState("");
@@ -2750,8 +2751,12 @@ function GeneralDocUploadButton({ onAdd }) {
     if (!file) return;
     setError(null);
     const isPdf = file.type === "application/pdf" || /\.pdf$/i.test(file.name);
+    if (isPdf && pdfCount >= MAX_PDFS_PER_PROJECT) {
+      setError(`אפשר לצרף עד ${MAX_PDFS_PER_PROJECT} קבצי PDF לפרויקט. מחקי קובץ קיים כדי להוסיף חדש.`);
+      return;
+    }
     if (isPdf && file.size > MAX_PDF_BYTES) {
-      setError("קובץ ה-PDF גדול מדי (עד 10MB).");
+      setError("קובץ ה-PDF גדול מדי (עד 5MB). אפשר לדחוס אותו באתר כמו ilovepdf.com ולנסות שוב.");
       return;
     }
     setBusy(true);
@@ -2904,7 +2909,10 @@ function DocumentLibrarySection({ items, roomType }) {
         <p className="text-xs leading-relaxed mb-3" style={{ color: C.textFaint, fontFamily: "Assistant, sans-serif" }}>
           כל תמונות המוצר והקבלות שצירפתם להצעות מחיר מופיעות כאן אוטומטית. אפשר גם להוסיף כאן ישירות מסמך כללי (היתר, תוכנית, אחריות) שלא קשור לפריט ספציפי — תמונה או קובץ PDF (עד 10MB).
         </p>
-        <GeneralDocUploadButton onAdd={(doc) => setGeneralDocs((prev) => [...prev, doc])} />
+        <GeneralDocUploadButton
+          pdfCount={(generalDocs || []).filter((d) => d.kind === "pdf").length}
+          onAdd={(doc) => setGeneralDocs((prev) => [...prev, doc])}
+        />
         {docs.length > 0 && (
           <input
             value={query}
