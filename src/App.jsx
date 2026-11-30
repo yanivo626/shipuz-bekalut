@@ -4445,6 +4445,13 @@ function AuthScreen() {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState(null);
   const [signupDone, setSignupDone] = useState(false);
+  const [showPw, setShowPw] = useState(false);
+
+  const switchMode = (m) => {
+    setMode(m);
+    setError(null);
+    setShowPw(false);
+  };
 
   const handleSubmit = async (e) => {
     e.preventDefault();
@@ -4452,9 +4459,10 @@ function AuthScreen() {
     setBusy(true);
     try {
       if (mode === "signup") {
-        const { error: err } = await supabase.auth.signUp({ email, password });
+        const { data, error: err } = await supabase.auth.signUp({ email, password });
         if (err) throw err;
-        setSignupDone(true);
+        // אם אימות מייל כבוי, נוצר חיבור מיידי ואין צורך במסך "אשרי מייל"
+        if (!data.session) setSignupDone(true);
       } else {
         const { error: err } = await supabase.auth.signInWithPassword({ email, password });
         if (err) throw err;
@@ -4463,6 +4471,8 @@ function AuthScreen() {
       setError(
         err.message === "Invalid login credentials"
           ? "אימייל או סיסמה שגויים."
+          : /already registered/i.test(err.message || "")
+          ? "האימייל הזה כבר רשום. עברי ללשונית \"כניסה\"."
           : err.message || "משהו השתבש, נסי שוב."
       );
     } finally {
@@ -4501,9 +4511,36 @@ function AuthScreen() {
         className="max-w-sm w-full rounded-2xl p-6"
         style={{ background: C.card, border: `1px solid ${C.border}` }}
       >
-        <h2 className="text-lg font-bold mb-4 text-center" style={{ color: C.text, fontFamily: "Heebo, sans-serif" }}>
-          {mode === "login" ? "התחברות" : "הרשמה"}
-        </h2>
+        <div
+          role="tablist"
+          className="grid grid-cols-2 gap-1 p-1 rounded-xl mb-5"
+          style={{ background: C.cardAlt, border: `1px solid ${C.border}` }}
+        >
+          {[
+            ["login", "כניסה"],
+            ["signup", "הרשמה"],
+          ].map(([m, label]) => (
+            <button
+              key={m}
+              type="button"
+              role="tab"
+              aria-selected={mode === m}
+              onClick={() => switchMode(m)}
+              className={`py-2.5 min-h-[44px] rounded-lg text-sm font-bold ${FOCUS_RING}`}
+              style={{
+                background: mode === m ? C.accent : "transparent",
+                color: mode === m ? C.cardAlt : C.textMuted,
+                fontFamily: "Heebo, sans-serif",
+              }}
+            >
+              {label}
+            </button>
+          ))}
+        </div>
+
+        <p className="text-xs mb-4 text-center" style={{ color: C.textMuted, fontFamily: "Assistant, sans-serif" }}>
+          {mode === "login" ? "יש לך כבר חשבון? היכנסי עם האימייל והסיסמה." : "חשבון חדש? בחרי אימייל וסיסמה (לפחות 6 תווים)."}
+        </p>
 
         <label htmlFor="auth-email" className="text-xs font-semibold block mb-1" style={{ color: C.textMuted, fontFamily: "Assistant, sans-serif" }}>
           אימייל
@@ -4522,17 +4559,39 @@ function AuthScreen() {
         <label htmlFor="auth-password" className="text-xs font-semibold block mb-1" style={{ color: C.textMuted, fontFamily: "Assistant, sans-serif" }}>
           סיסמה
         </label>
-        <input
-          id="auth-password"
-          type="password"
-          required
-          minLength={6}
-          autoComplete={mode === "login" ? "current-password" : "new-password"}
-          value={password}
-          onChange={(e) => setPassword(e.target.value)}
-          className={`w-full rounded-xl px-4 py-3 min-h-[44px] text-sm mb-4 ${FOCUS_RING}`}
-          style={{ border: `1px solid ${C.border}`, background: C.cardAlt, color: C.text, fontFamily: "Assistant, sans-serif", fontSize: "16px" }}
-        />
+        <div className="relative mb-4">
+          <input
+            id="auth-password"
+            type={showPw ? "text" : "password"}
+            required
+            minLength={6}
+            autoComplete={mode === "login" ? "current-password" : "new-password"}
+            value={password}
+            onChange={(e) => setPassword(e.target.value)}
+            className={`w-full rounded-xl pr-4 pl-12 py-3 min-h-[44px] text-sm ${FOCUS_RING}`}
+            style={{ border: `1px solid ${C.border}`, background: C.cardAlt, color: C.text, fontFamily: "Assistant, sans-serif", fontSize: "16px", direction: "ltr", textAlign: "left" }}
+          />
+          <button
+            type="button"
+            onClick={() => setShowPw((v) => !v)}
+            aria-label={showPw ? "הסתר סיסמה" : "הצג סיסמה"}
+            aria-pressed={showPw}
+            className={`absolute left-1 top-1/2 -translate-y-1/2 w-10 h-10 flex items-center justify-center rounded-lg ${FOCUS_RING}`}
+            style={{ color: C.textMuted }}
+          >
+            {showPw ? (
+              <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                <path d="M17.94 17.94A10.07 10.07 0 0 1 12 20c-7 0-11-8-11-8a18.45 18.45 0 0 1 5.06-5.94M9.9 4.24A9.12 9.12 0 0 1 12 4c7 0 11 8 11 8a18.5 18.5 0 0 1-2.16 3.19m-6.72-1.07a3 3 0 1 1-4.24-4.24" />
+                <line x1="1" y1="1" x2="23" y2="23" />
+              </svg>
+            ) : (
+              <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                <path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z" />
+                <circle cx="12" cy="12" r="3" />
+              </svg>
+            )}
+          </button>
+        </div>
 
         {error && (
           <p className="text-xs mb-3" style={{ color: "#9C4A24", fontFamily: "Assistant, sans-serif" }}>
@@ -4546,20 +4605,9 @@ function AuthScreen() {
           className={`w-full py-3 min-h-[44px] rounded-xl text-sm font-bold ${FOCUS_RING}`}
           style={{ background: C.accent, color: C.cardAlt, fontFamily: "Heebo, sans-serif", opacity: busy ? 0.7 : 1 }}
         >
-          {busy ? "רגע..." : mode === "login" ? "התחברות" : "הרשמה"}
+          {busy ? "רגע..." : mode === "login" ? "כניסה לחשבון" : "יצירת חשבון"}
         </button>
 
-        <button
-          type="button"
-          onClick={() => {
-            setMode((m) => (m === "login" ? "signup" : "login"));
-            setError(null);
-          }}
-          className={`w-full mt-4 text-xs font-semibold ${FOCUS_RING}`}
-          style={{ color: C.accentText, fontFamily: "Assistant, sans-serif" }}
-        >
-          {mode === "login" ? "אין לך חשבון? הרשמה" : "יש לך כבר חשבון? התחברות"}
-        </button>
       </form>
     </div>
   );
