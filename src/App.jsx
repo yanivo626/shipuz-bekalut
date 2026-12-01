@@ -11,17 +11,17 @@ import LeadsDashboard from "./LeadsDashboard.jsx";
 const CALENDAR_BACKEND_URL = "";
 
 const C = {
-  bg: "#F6F1EA",
+  bg: "#EFE7DB",
   card: "#FFFFFF",
   cardAlt: "#FFFDF9",
-  border: "#E7DCCC",
-  borderSoft: "#F0E9DC",
-  text: "#2B2622",
-  textMuted: "#5C5347", // secondary body text — passes AA on cream bg
-  textFaint: "#6B6259", // small labels / captions
-  accent: "#B0703F",
-  accentText: "#8A5A34", // accent-colored small text/links (darker, readable)
-  accentSoft: "#EFE1CE",
+  border: "#CDBFAA",
+  borderSoft: "#DDD0BC",
+  text: "#1F1A16",
+  textMuted: "#463E34", // secondary body text — passes AA on cream bg
+  textFaint: "#554C42", // small labels / captions
+  accent: "#96582A",
+  accentText: "#74451F", // accent-colored small text/links (darker, readable)
+  accentSoft: "#EAD6BC",
 };
 
 const GUIDE = {
