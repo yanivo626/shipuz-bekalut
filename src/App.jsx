@@ -2,6 +2,7 @@ import React, { useState, useMemo, useEffect, useRef, useId } from "react";
 import { supabase } from "./supabaseClient";
 import { DATA } from "./data.js";
 import { LegalModal, LegalLinks } from "./legal.jsx";
+import LeadsDashboard from "./LeadsDashboard.jsx";
 
 // Optional: URL of the small backend server that connects this app to
 // Google Calendar automatically (no per-event click-through needed).
@@ -4765,6 +4766,28 @@ export default function App() {
   const [session, setSession] = useState(undefined); // undefined = loading, null = logged out
   const [recovering, setRecovering] = useState(false); // opened from a "reset password" email link
   const [legal, setLegal] = useState(null);
+  const [isAdmin, setIsAdmin] = useState(false);
+  const [showLeads, setShowLeads] = useState(false);
+
+  // האם המשתמשת מנהלת (מופיעה בטבלת lead_admins)? רק אז מוצג כפתור הלידים.
+  const userId = session && session.user ? session.user.id : null;
+  useEffect(() => {
+    setIsAdmin(false);
+    setShowLeads(false);
+    if (!userId) return;
+    let cancelled = false;
+    supabase
+      .from("lead_admins")
+      .select("user_id")
+      .eq("user_id", userId)
+      .maybeSingle()
+      .then(({ data }) => {
+        if (!cancelled && data) setIsAdmin(true);
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [userId]);
 
   useEffect(() => {
     supabase.auth.getSession().then(({ data }) => setSession(data.session));
@@ -4793,8 +4816,22 @@ export default function App() {
     return <ResetPasswordScreen onDone={() => setRecovering(false)} />;
   }
 
+  if (isAdmin && showLeads) {
+    return <LeadsDashboard C={C} onBack={() => setShowLeads(false)} />;
+  }
+
   return (
     <>
+      {isAdmin && (
+        <button
+          type="button"
+          onClick={() => setShowLeads(true)}
+          className="fixed top-3 left-3 z-40 text-xs font-bold px-3 py-2 min-h-[36px] rounded-full shadow"
+          style={{ background: C.accent, color: C.cardAlt, fontFamily: "Heebo, sans-serif" }}
+        >
+          לידים
+        </button>
+      )}
       <Estimator user={session.user} onLogout={() => supabase.auth.signOut()} />
       <div dir="rtl" className="py-4" style={{ background: C.bg }}>
         <LegalLinks onOpen={setLegal} C={C} />
