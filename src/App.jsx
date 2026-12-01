@@ -1750,6 +1750,28 @@ function SummaryPanel({ categories, quantities, categoryTiers, use2026, floorAcc
     });
   });
 
+  const exportEstimatePdf = () => {
+    const total = chosen.reduce((sum, it) => sum + it.q * it[it.tier] * it.mult, 0);
+    const byCat = {};
+    chosen.forEach((it) => { (byCat[it.cat] = byCat[it.cat] || []).push(it); });
+    const esc = (t) => String(t ?? "").replace(/[&<>]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;" }[c]));
+    const body = Object.entries(byCat).map(([cat, list]) => {
+      const sub = list.reduce((a, it) => a + it.q * it[it.tier] * it.mult, 0);
+      return `<h2>${esc(cat)} — ₪${fmt(sub)}</h2><table><thead><tr><th>פריט</th><th>כמות</th><th>רמת גימור</th><th>עלות</th></tr></thead><tbody>${list.map((it) => `<tr><td>${esc(it.name)}</td><td>${it.q} ${it.unit === "lump" ? "" : esc(it.unit)}</td><td>${TIERS.find((t) => t.key === it.tier).short}</td><td>₪${fmt(it.q * it[it.tier] * it.mult)}</td></tr>`).join("")}</tbody></table>`;
+    }).join("");
+    const html = `
+      <h1>סיכום אומדן שיפוץ — ${esc(DATA.studio.name)}</h1>
+      <p>${new Date().toLocaleDateString("he-IL")} · ${use2026 ? "מחירי 2026" : "מחירי בסיס 2024"}</p>
+      ${body}
+      <p class="total">סה"כ לפני מע"מ: ₪${fmt(total)}</p>
+      <p class="total">סה"כ כולל מע"מ: ₪${fmt(total * (1 + DATA.vatRate))}</p>
+      <div style="margin-top:20px;padding:12px 16px;border:1px solid #CDBFAA;border-radius:10px;font-size:13px">
+        רוצים ליווי מקצועי? שיחת ייעוץ ראשונית ללא עלות עם ${esc(DATA.studio.name)} — דרך האפליקציה "שיפוץ בקלות".
+      </div>
+      <p style="font-size:11px;color:#554C42;margin-top:14px">${esc(DATA.disclaimerIntro)}</p>`;
+    downloadPrintableHtml("סיכום-אומדן-שיפוץ.html", "סיכום אומדן שיפוץ", html);
+  };
+
   return (
     <div
       dir="rtl"
@@ -1775,13 +1797,24 @@ function SummaryPanel({ categories, quantities, categoryTiers, use2026, floorAcc
           >
             תקציר הבחירות שלי ({chosen.length})
           </h2>
-          <button
-            onClick={onClose}
-            className={`text-sm px-3 py-1.5 rounded-full min-h-[36px] ${FOCUS_RING}`}
-            style={{ background: C.bg, color: C.textMuted, fontFamily: "Assistant, sans-serif" }}
-          >
-            סגירה
-          </button>
+          <div className="flex items-center gap-2">
+            {chosen.length > 0 && (
+              <button
+                onClick={exportEstimatePdf}
+                className={`text-sm px-3 py-1.5 rounded-full min-h-[36px] font-bold ${FOCUS_RING}`}
+                style={{ background: C.accent, color: C.cardAlt, fontFamily: "Assistant, sans-serif" }}
+              >
+                הורדה ל-PDF
+              </button>
+            )}
+            <button
+              onClick={onClose}
+              className={`text-sm px-3 py-1.5 rounded-full min-h-[36px] ${FOCUS_RING}`}
+              style={{ background: C.bg, color: C.textMuted, fontFamily: "Assistant, sans-serif" }}
+            >
+              סגירה
+            </button>
+          </div>
         </div>
         <div className="px-6 py-4 overflow-y-auto">
           {chosen.length === 0 ? (
@@ -1805,6 +1838,62 @@ function SummaryPanel({ categories, quantities, categoryTiers, use2026, floorAcc
               </div>
             ))
           )}
+        </div>
+      </div>
+    </div>
+  );
+}
+
+const ONBOARD_KEY = "shipuz_onboarded_v1";
+const ONBOARD_STEPS = [
+  { icon: "📐", title: "מזינים כמויות", text: "בכל קטגוריה מזינים כמה צריך (מ\"ר, יחידות). רק פריטים שרלוונטיים לכם, והשאר נשאר על אפס." },
+  { icon: "🎚️", title: "בוחרים רמת גימור", text: "לכל פריט אפשר לבחור מנעד מחיר: בינוני-נמוך, בינוני או גבוה. הסכום הכולל מתעדכן מיד בסרגל התחתון." },
+  { icon: "📄", title: "שומרים ומדברים עם מעצבת", text: "בסיכום אפשר להוריד את האומדן ל-PDF, ובכל שלב אפשר לבקש שיחת ייעוץ ראשונית ללא עלות." },
+];
+
+function OnboardingModal({ onClose }) {
+  const [step, setStep] = useState(0);
+  const titleId = useId();
+  const last = step === ONBOARD_STEPS.length - 1;
+  const st = ONBOARD_STEPS[step];
+  return (
+    <div
+      dir="rtl"
+      lang="he"
+      role="dialog"
+      aria-modal="true"
+      aria-labelledby={titleId}
+      className="fixed inset-0 z-50 flex items-end sm:items-center justify-center"
+      style={{ background: "rgba(43,38,34,0.55)" }}
+    >
+      <div className="w-full sm:max-w-sm sm:rounded-2xl rounded-t-2xl p-6" style={{ background: C.cardAlt }}>
+        <p className="text-xs mb-3" style={{ color: C.textFaint, fontFamily: "Assistant, sans-serif" }}>
+          {step + 1} / {ONBOARD_STEPS.length}
+        </p>
+        <div className="text-4xl mb-3" aria-hidden="true">{st.icon}</div>
+        <h2 id={titleId} className="text-lg font-bold mb-2" style={{ color: C.text, fontFamily: "Heebo, sans-serif" }}>
+          {st.title}
+        </h2>
+        <p className="text-sm leading-relaxed mb-5" style={{ color: C.textMuted, fontFamily: "Assistant, sans-serif" }}>
+          {st.text}
+        </p>
+        <div className="flex gap-3">
+          <button
+            type="button"
+            onClick={onClose}
+            className={`px-4 py-2.5 min-h-[44px] rounded-full text-sm ${FOCUS_RING}`}
+            style={{ background: C.bg, color: C.textMuted, fontFamily: "Assistant, sans-serif" }}
+          >
+            דילוג
+          </button>
+          <button
+            type="button"
+            onClick={() => (last ? onClose() : setStep(step + 1))}
+            className={`flex-1 px-4 py-2.5 min-h-[44px] rounded-full text-sm font-bold ${FOCUS_RING}`}
+            style={{ background: C.accent, color: C.cardAlt, fontFamily: "Heebo, sans-serif" }}
+          >
+            {last ? "מתחילים" : "הבא"}
+          </button>
         </div>
       </div>
     </div>
@@ -3797,6 +3886,13 @@ function Estimator({ user, onLogout }) {
   const [categorySource, setCategorySource] = useState({}); // { [categoryName]: "estimate" | "actual" }
   const [confirmDialog, setConfirmDialog] = useState(null); // { message, onConfirm } | null
   const [showLead, setShowLead] = useState(false); // free-consultation form
+  const [showOnboarding, setShowOnboarding] = useState(() => {
+    try { return !localStorage.getItem(ONBOARD_KEY); } catch { return false; }
+  });
+  const closeOnboarding = () => {
+    try { localStorage.setItem(ONBOARD_KEY, "1"); } catch { /* ignore */ }
+    setShowOnboarding(false);
+  };
   const [floorAccess, setFloorAccess] = useState({ floor: 0, hasElevator: true, hasParking: true });
   const saveTimer = useRef(null);
   const procurementSaveTimer = useRef(null);
@@ -4438,6 +4534,7 @@ function Estimator({ user, onLogout }) {
           שיחת ייעוץ חינם
         </button>
       )}
+      {showOnboarding && <OnboardingModal onClose={closeOnboarding} />}
       {showLead && (
         <ConsultationModal
           user={user}
