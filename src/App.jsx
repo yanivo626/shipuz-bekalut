@@ -4431,7 +4431,7 @@ function Estimator({ user, onLogout }) {
           type="button"
           onClick={() => setShowLead(true)}
           aria-label="שיחת ייעוץ ללא עלות עם מעצבת פנים"
-          className={`fixed left-3 z-30 flex items-center gap-2 px-4 py-3 min-h-[48px] rounded-full text-sm font-bold shadow-lg ${FOCUS_RING}`}
+          className={`fixed right-3 z-30 flex items-center gap-2 px-4 py-3 min-h-[48px] rounded-full text-sm font-bold shadow-lg ${FOCUS_RING}`}
           style={{ bottom: "104px", background: C.accent, color: C.cardAlt, fontFamily: "Heebo, sans-serif" }}
         >
           <span aria-hidden="true">💬</span>
