@@ -10,18 +10,23 @@ import LeadsDashboard from "./LeadsDashboard.jsx";
 // works fully either way. See calendar-backend/README.md for setup steps.
 const CALENDAR_BACKEND_URL = "";
 
+// Colors are CSS variables (defined in index.css) so the whole app can switch
+// between light and dark mode without touching each component.
 const C = {
-  bg: "#EFE7DB",
-  card: "#FFFFFF",
-  cardAlt: "#FFFDF9",
-  border: "#CDBFAA",
-  borderSoft: "#DDD0BC",
-  text: "#1F1A16",
-  textMuted: "#463E34", // secondary body text — passes AA on cream bg
-  textFaint: "#554C42", // small labels / captions
-  accent: "#96582A",
-  accentText: "#74451F", // accent-colored small text/links (darker, readable)
-  accentSoft: "#EAD6BC",
+  bg: "var(--c-bg)",
+  card: "var(--c-card)",
+  cardAlt: "var(--c-card-alt)", // modal surfaces + text on accent buttons
+  border: "var(--c-border)",
+  borderSoft: "var(--c-border-soft)",
+  text: "var(--c-text)",
+  textMuted: "var(--c-text-muted)",
+  textFaint: "var(--c-text-faint)",
+  accent: "var(--c-accent)",
+  accentText: "var(--c-accent-text)", // accent-colored small text/links
+  accentSoft: "var(--c-accent-soft)",
+  chip: "var(--c-chip)",
+  danger: "var(--c-danger)",
+  good: "var(--c-good)",
 };
 
 const GUIDE = {
@@ -428,6 +433,187 @@ const TIERS = [
 const FOCUS_RING =
   "focus:outline-none focus-visible:ring-2 focus-visible:ring-offset-1";
 
+// Light / dark switch. The choice is remembered per browser; index.html applies
+// it before first paint so there is no flash of the wrong theme.
+function useTheme() {
+  const [dark, setDark] = useState(() => document.documentElement.getAttribute("data-theme") === "dark");
+  const toggle = () => {
+    const next = !dark;
+    setDark(next);
+    if (next) document.documentElement.setAttribute("data-theme", "dark");
+    else document.documentElement.removeAttribute("data-theme");
+    try { localStorage.setItem("shipuz_theme", next ? "dark" : "light"); } catch { /* ignore */ }
+  };
+  return [dark, toggle];
+}
+
+const TAB_ICONS = {
+  estimate: "M6 3h12v18l-3-2-3 2-3-2-3 2zM9 8h6M9 12h6",
+  procurement: "M4 7h16l-1.5 12a2 2 0 0 1-2 1.8H7.5a2 2 0 0 1-2-1.8zM9 7a3 3 0 0 1 6 0",
+  guide: "M4 5a2 2 0 0 1 2-2h13v16H6a2 2 0 0 0-2 2zM4 19V5M9 7h6",
+  account: "M12 12a4 4 0 1 0 0-8 4 4 0 0 0 0 8zM4 21c1-4 4-6 8-6s7 2 8 6",
+};
+
+// Bottom tab bar (mobile-first). Replaces the old top segmented control.
+function BottomTabs({ active, onChange, hidden }) {
+  const tabs = [
+    { key: "estimate", label: "אומדן" },
+    { key: "procurement", label: "רכש" },
+    { key: "guide", label: "מדריך" },
+    { key: "account", label: "חשבון" },
+  ];
+  return (
+    <nav
+      aria-label="ניווט ראשי"
+      className="fixed bottom-0 inset-x-0 z-40"
+      style={{
+        height: "var(--tabbar-h)",
+        background: C.card,
+        borderTop: `1px solid ${C.border}`,
+        transform: hidden ? "translateY(100%)" : "none",
+        transition: "transform 0.2s ease",
+        paddingBottom: "env(safe-area-inset-bottom)",
+      }}
+    >
+      <div role="tablist" aria-label="מעבר בין אזורי האפליקציה" className="flex h-full px-2 pt-2 sm:max-w-lg sm:mx-auto">
+        {tabs.map((t) => {
+          const on = active === t.key;
+          return (
+            <button
+              key={t.key}
+              role="tab"
+              aria-selected={on}
+              onClick={() => onChange(t.key)}
+              className={`flex-1 flex flex-col items-center justify-start gap-1 rounded-2xl text-[12px] font-semibold min-h-[48px] ${FOCUS_RING}`}
+              style={{ color: on ? C.accentText : C.textMuted, fontFamily: "Heebo, sans-serif" }}
+            >
+              <span
+                className="w-12 h-7 rounded-full flex items-center justify-center transition-colors"
+                style={{ background: on ? C.accentSoft : "transparent" }}
+              >
+                <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                  <path d={TAB_ICONS[t.key]} />
+                </svg>
+              </span>
+              {t.label}
+            </button>
+          );
+        })}
+      </div>
+    </nav>
+  );
+}
+
+// Animated number (respects reduced-motion).
+function useCountUp(value, duration = 650) {
+  const [shown, setShown] = useState(value);
+  const prev = useRef(value);
+  useEffect(() => {
+    const from = prev.current;
+    prev.current = value;
+    if (from === value || window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
+      setShown(value);
+      return undefined;
+    }
+    let raf;
+    const t0 = performance.now();
+    const step = (t) => {
+      const p = Math.min(1, (t - t0) / duration);
+      setShown(from + (value - from) * (1 - Math.pow(1 - p, 3)));
+      if (p < 1) raf = requestAnimationFrame(step);
+    };
+    raf = requestAnimationFrame(step);
+    return () => cancelAnimationFrame(raf);
+  }, [value, duration]);
+  return shown;
+}
+
+// Big total card at the top of the estimate. When it scrolls out of view the
+// floating total bar takes over (see heroVisible in the Estimator).
+const HeroTotal = React.forwardRef(function HeroTotal({ total, chosen, count, title, use2026 }, ref) {
+  const gross = useCountUp(total * (1 + DATA.vatRate));
+  const pct = count ? Math.round((chosen / count) * 100) : 0;
+  return (
+    <section
+      ref={ref}
+      aria-label="סה״כ אומדן"
+      className="relative overflow-hidden mb-3"
+      style={{
+        background: "linear-gradient(135deg, var(--c-accent-grad-a), var(--c-accent-grad-b))",
+        color: "var(--c-on-accent)",
+        borderRadius: 28,
+        padding: "20px 22px",
+        boxShadow: "0 14px 30px rgba(212,74,27,0.28)",
+      }}
+    >
+      <span aria-hidden="true" style={{ position: "absolute", width: 180, height: 180, borderRadius: "50%", background: "rgba(255,255,255,0.14)", top: -70, insetInlineEnd: -50 }} />
+      <p className="text-sm font-semibold relative" style={{ opacity: 0.95, fontFamily: "Assistant, sans-serif" }}>
+        {title} · {use2026 ? "מחירי 2026" : "מחירי 2024"}
+      </p>
+      <p className="relative font-extrabold" style={{ fontSize: 44, lineHeight: 1.1, margin: "4px 0 2px", fontFamily: "Heebo, sans-serif" }}>
+        ₪{fmt(gross)}
+      </p>
+      <p className="text-sm relative" style={{ fontFamily: "Assistant, sans-serif" }}>
+        כולל מע"מ · לפני מע"מ: ₪{fmt(total)}
+      </p>
+      <div className="relative mt-3" aria-hidden="true" style={{ height: 8, borderRadius: 6, background: "rgba(255,255,255,0.3)", overflow: "hidden" }}>
+        <div style={{ width: `${pct}%`, height: "100%", borderRadius: 6, background: "var(--c-on-accent)", transition: "width 0.6s ease" }} />
+      </div>
+      <p className="text-xs font-semibold relative mt-1.5" style={{ fontFamily: "Assistant, sans-serif" }}>
+        {chosen} מתוך {count} פריטים נבחרו
+      </p>
+    </section>
+  );
+});
+
+function AccountPanel({ projectTitle, onReset, onProjects, onLogout, onConsult }) {
+  const [dark, toggleTheme] = useTheme();
+  const row = "w-full flex items-center justify-between px-4 min-h-[56px] text-start text-base font-semibold";
+  const rowStyle = { borderBottom: `1px solid ${C.borderSoft}`, color: C.text, fontFamily: "Heebo, sans-serif" };
+  return (
+    <div>
+      <h2 className="text-2xl font-extrabold mb-1" style={{ color: C.text, fontFamily: "Heebo, sans-serif" }}>
+        החשבון והפרויקט
+      </h2>
+      <p className="text-sm mb-4" style={{ color: C.textMuted, fontFamily: "Assistant, sans-serif" }}>
+        {projectTitle}
+      </p>
+      <div className="overflow-hidden" style={{ background: C.card, border: `1px solid ${C.border}`, borderRadius: 24 }}>
+        <div className={row} style={rowStyle}>
+          <span>מצב כהה</span>
+          <button
+            type="button"
+            role="switch"
+            aria-checked={dark}
+            aria-label="מצב כהה"
+            onClick={toggleTheme}
+            className={`relative w-[54px] h-8 rounded-full transition-colors ${FOCUS_RING}`}
+            style={{ background: dark ? C.accent : C.border }}
+          >
+            <span
+              className="absolute top-[3px] w-[26px] h-[26px] rounded-full transition-all"
+              style={{ background: "#fff", insetInlineStart: dark ? 25 : 3, boxShadow: "0 1px 4px rgba(0,0,0,.3)" }}
+            />
+          </button>
+        </div>
+        <button type="button" className={`${row} ${FOCUS_RING}`} style={rowStyle} onClick={onConsult}>
+          <span>שיחת ייעוץ ללא עלות עם שמרית</span>
+          <span aria-hidden="true">💬</span>
+        </button>
+        <button type="button" className={`${row} ${FOCUS_RING}`} style={rowStyle} onClick={onProjects}>
+          <span>פרויקטים אחרים</span>
+        </button>
+        <button type="button" className={`${row} ${FOCUS_RING}`} style={{ ...rowStyle, color: C.danger }} onClick={onReset}>
+          <span>איפוס האומדן</span>
+        </button>
+        <button type="button" className={`${row} ${FOCUS_RING}`} style={{ ...rowStyle, borderBottom: "none", color: C.textMuted }} onClick={onLogout}>
+          <span>יציאה מהחשבון</span>
+        </button>
+      </div>
+    </div>
+  );
+}
+
 function useInjectedFont() {
   useEffect(() => {
     if (document.getElementById("golden-formula-fonts")) return;
@@ -786,7 +972,7 @@ function CalendarAddButton({ title, dateStr, details }) {
       onClick={handleClick}
       disabled={state === "saving" || state === "done"}
       className={`inline-flex items-center gap-1 mt-1.5 text-[11px] font-semibold ${FOCUS_RING}`}
-      style={{ color: state === "error" ? "#9C4A24" : C.accentText, fontFamily: "Assistant, sans-serif" }}
+      style={{ color: state === "error" ? C.danger : C.accentText, fontFamily: "Assistant, sans-serif" }}
     >
       {labels[state]}
     </button>
@@ -1004,7 +1190,7 @@ function ProjectListScreen({ projects, onOpenProject, onCreateProject, onDeleteP
                     onClick={() => onDeleteProject(p.id, p.clientName)}
                     aria-label={`מחיקת פרויקט ${p.clientName}`}
                     className={`w-full text-xs py-2 border-t ${FOCUS_RING}`}
-                    style={{ color: "#9C4A24", borderColor: C.borderSoft, fontFamily: "Assistant, sans-serif" }}
+                    style={{ color: C.danger, borderColor: C.borderSoft, fontFamily: "Assistant, sans-serif" }}
                   >
                     מחיקת פרויקט
                   </button>
@@ -1093,7 +1279,7 @@ function DisclaimerModal({ onAccept, onBack }) {
             <button
               onClick={onBack}
               className={`flex-1 py-3 min-h-[44px] rounded-xl text-sm font-semibold ${FOCUS_RING}`}
-              style={{ background: "#F0EAE0", color: C.textMuted, fontFamily: "Assistant, sans-serif" }}
+              style={{ background: C.chip, color: C.textMuted, fontFamily: "Assistant, sans-serif" }}
             >
               חזרה
             </button>
@@ -1102,7 +1288,7 @@ function DisclaimerModal({ onAccept, onBack }) {
               onClick={onAccept}
               className={`flex-1 py-3 min-h-[44px] rounded-xl text-sm font-bold transition-opacity ${FOCUS_RING}`}
               style={{
-                background: checked ? C.accent : "#D9C7B0",
+                background: checked ? C.accent : C.border,
                 color: C.cardAlt,
                 fontFamily: "Heebo, sans-serif",
                 cursor: checked ? "pointer" : "not-allowed",
@@ -1277,7 +1463,7 @@ function ConsultationModal({ user, projectId, projectName, projectType, estimate
             </label>
 
             {error && (
-              <p role="alert" className="text-xs mb-3" style={{ color: "#9C4A24", fontFamily: "Assistant, sans-serif" }}>
+              <p role="alert" className="text-xs mb-3" style={{ color: C.danger, fontFamily: "Assistant, sans-serif" }}>
                 {error}
               </p>
             )}
@@ -1371,7 +1557,7 @@ function ItemRow({ item, qty, onChange, activeTier, isOverride = false, onTierCh
   const inputId = useId();
   return (
     <div className="py-3 border-b last:border-b-0" style={{ borderColor: C.borderSoft }}>
-      <div className="flex items-start justify-between gap-3">
+      <div className="flex flex-col gap-2">
         <div className="flex-1 min-w-0">
           {item.group && (
             <p
@@ -1406,7 +1592,7 @@ function ItemRow({ item, qty, onChange, activeTier, isOverride = false, onTierCh
           )}
         </div>
 
-        <div className="flex flex-col items-end shrink-0">
+        <div className="flex items-center">
           <div className="flex items-center gap-1.5">
             {isLump ? (
               <label className="flex items-center gap-1.5 cursor-pointer min-h-[44px] px-1">
@@ -1426,6 +1612,15 @@ function ItemRow({ item, qty, onChange, activeTier, isOverride = false, onTierCh
               </label>
             ) : (
               <>
+                <button
+                  type="button"
+                  onClick={() => onChange(Math.max(0, Math.round(((Number(qty) || 0) - 1) * 100) / 100))}
+                  aria-label={`הפחתת כמות עבור ${item.name}`}
+                  className={`w-11 h-11 rounded-xl text-xl font-bold flex items-center justify-center active:scale-90 transition-transform ${FOCUS_RING}`}
+                  style={{ background: C.accentSoft, color: C.accentText }}
+                >
+                  −
+                </button>
                 <input
                   id={inputId}
                   type="number"
@@ -1454,7 +1649,7 @@ function ItemRow({ item, qty, onChange, activeTier, isOverride = false, onTierCh
                     onFocusChange && onFocusChange(false);
                   }}
                   aria-label={`כמות (${item.unit}) עבור ${item.name}`}
-                  className={`w-24 text-center rounded-lg py-2.5 text-base min-h-[44px] ${FOCUS_RING}`}
+                  className={`w-20 text-center rounded-xl py-2.5 text-base font-bold min-h-[44px] ${FOCUS_RING}`}
                   style={{
                     border: `1px solid ${C.border}`,
                     background: C.cardAlt,
@@ -1465,8 +1660,17 @@ function ItemRow({ item, qty, onChange, activeTier, isOverride = false, onTierCh
                     scrollMarginBottom: "260px",
                   }}
                 />
+                <button
+                  type="button"
+                  onClick={() => onChange(Math.round(((Number(qty) || 0) + 1) * 100) / 100)}
+                  aria-label={`הוספת כמות עבור ${item.name}`}
+                  className={`w-11 h-11 rounded-xl text-xl font-bold flex items-center justify-center active:scale-90 transition-transform ${FOCUS_RING}`}
+                  style={{ background: C.accentSoft, color: C.accentText }}
+                >
+                  +
+                </button>
                 <span
-                  className="text-xs w-8"
+                  className="text-xs me-1 ms-2"
                   style={{ color: C.textFaint, fontFamily: "Assistant, sans-serif" }}
                 >
                   {item.unit}
@@ -1489,16 +1693,17 @@ function ItemRow({ item, qty, onChange, activeTier, isOverride = false, onTierCh
               onClick={() => onTierChange && onTierChange(t.key)}
               className={`flex-1 rounded-lg py-1.5 min-h-[44px] text-center transition-colors ${FOCUS_RING}`}
               style={{
-                background: selected ? C.accentSoft : C.bg,
-                border: selected ? `1px solid ${C.accent}` : "1px solid transparent",
+                background: selected ? C.accent : C.accentSoft,
+                border: "1px solid transparent",
+                boxShadow: selected ? "0 4px 12px rgba(212,74,27,0.25)" : "none",
               }}
             >
-              <p className="text-[11px]" style={{ color: selected ? C.accentText : C.textFaint, fontFamily: "Assistant, sans-serif" }}>
+              <p className="text-[11px]" style={{ color: selected ? C.cardAlt : C.textFaint, fontFamily: "Assistant, sans-serif" }}>
                 {t.short}
               </p>
               <p
                 className="text-xs font-bold"
-                style={{ color: C.text, fontFamily: "Heebo, sans-serif" }}
+                style={{ color: selected ? C.cardAlt : C.text, fontFamily: "Heebo, sans-serif" }}
               >
                 ₪{fmt(showTiers[i])}
               </p>
@@ -1920,7 +2125,7 @@ function ConfirmModal({ message, confirmLabel = "אישור", onConfirm, onCance
           <button
             onClick={onCancel}
             className={`flex-1 py-3 min-h-[44px] rounded-xl text-sm font-semibold ${FOCUS_RING}`}
-            style={{ background: "#F0EAE0", color: C.textMuted, fontFamily: "Assistant, sans-serif" }}
+            style={{ background: C.chip, color: C.textMuted, fontFamily: "Assistant, sans-serif" }}
           >
             ביטול
           </button>
@@ -2050,11 +2255,13 @@ function Dashboard({
       role="contentinfo"
       aria-label="סיכום עלויות שיפוץ"
       aria-hidden={hidden}
-      className="fixed bottom-0 inset-x-0 z-40"
+      className="fixed inset-x-0 z-40"
       style={{
+        bottom: "var(--tabbar-h)",
         background: C.cardAlt,
         borderTop: `1px solid ${C.borderSoft}`,
-        boxShadow: "0 -4px 16px rgba(43,38,34,0.08)",
+        borderRadius: "24px 24px 0 0",
+        boxShadow: "0 -6px 20px rgba(43,38,34,0.12)",
         transform: hidden ? "translateY(100%)" : "translateY(0)",
         transition: "transform 0.15s ease-out",
         pointerEvents: hidden ? "none" : "auto",
@@ -2166,7 +2373,7 @@ function Dashboard({
             <button
               onClick={onReset}
               className={`px-4 py-2.5 min-h-[44px] rounded-xl text-xs font-semibold ${FOCUS_RING}`}
-              style={{ background: "#F0EAE0", color: C.textMuted, fontFamily: "Assistant, sans-serif" }}
+              style={{ background: C.chip, color: C.textMuted, fontFamily: "Assistant, sans-serif" }}
             >
               איפוס
             </button>
@@ -2404,7 +2611,7 @@ function QuoteRow({ quote, onChange, onDelete, onSelect, itemName, category }) {
             style={{
               border: `1px solid ${C.border}`,
               background: C.bg,
-              color: quote.amount - (quote.paidAmount || 0) > 0 ? C.accentText : "#3E7A4A",
+              color: quote.amount - (quote.paidAmount || 0) > 0 ? C.accentText : C.good,
               fontFamily: "Heebo, sans-serif",
             }}
           >
@@ -2902,7 +3109,7 @@ function GeneralDocUploadButton({ onAdd, pdfCount = 0 }) {
       <input id={inputId} type="file" accept="image/*,application/pdf,.pdf" onChange={handleFile} className="sr-only" aria-label="צירוף מסמך (תמונה או PDF)" />
     </div>
     {error && (
-      <p className="text-xs mt-1.5" role="alert" style={{ color: "#9C4A24", fontFamily: "Assistant, sans-serif" }}>
+      <p className="text-xs mt-1.5" role="alert" style={{ color: C.danger, fontFamily: "Assistant, sans-serif" }}>
         {error}
       </p>
     )}
@@ -3386,7 +3593,7 @@ function ProcurementTracker({ roomType, categories, quantities, categoryTiers, u
                   {r.actual > 0 && (
                     <p
                       className="text-xs font-semibold mt-0.5"
-                      style={{ color: over ? "#9C4A24" : "#3E7A4A", fontFamily: "Assistant, sans-serif" }}
+                      style={{ color: over ? C.danger : C.good, fontFamily: "Assistant, sans-serif" }}
                     >
                       {over ? `חריגה של ₪${fmt(diff)}` : `חיסכון של ₪${fmt(-diff)}`}
                     </p>
@@ -3880,6 +4087,21 @@ function Estimator({ user, onLogout }) {
   const [use2026, setUse2026] = useState(true);
   const [activeView, setActiveView] = useState("estimate"); // "estimate" | "procurement"
   const [inputFocused, setInputFocused] = useState(false);
+  const [heroVisible, setHeroVisible] = useState(true);
+  const heroNode = useRef(null);
+  const setHeroRef = (node) => {
+    heroNode.current = node;
+  };
+  useEffect(() => {
+    const node = heroNode.current;
+    if (!node || activeView !== "estimate" || typeof IntersectionObserver === "undefined") {
+      setHeroVisible(false);
+      return undefined;
+    }
+    const io = new IntersectionObserver(([e]) => setHeroVisible(e.isIntersecting), { threshold: 0.1 });
+    io.observe(node);
+    return () => io.disconnect();
+  }, [activeView, stage]);
   const [actualArea, setActualArea] = useState(null);
   const [procurementItems, setProcurementItems] = useState([]);
   const [procurementLoaded, setProcurementLoaded] = useState(false);
@@ -4128,8 +4350,31 @@ function Estimator({ user, onLogout }) {
   const meta = DATA.meta[roomType];
   const activeProject = projects.find((p) => p.id === activeProjectId) || null;
 
+  const requestResetEstimate = () => {
+    setConfirmDialog({
+      message:
+        `לאפס את האומדן עבור "${meta.title}"? ` +
+        "זה ימחק את כל הכמויות ורמות הגימור שהוזנו (מעקב הרכש, הצ'ק-ליסטים והמסמכים לא יושפעו). הפעולה אינה הפיכה.",
+      onConfirm: async () => {
+        setQuantities({});
+        setCategoryTiers({});
+        setCategorySource({});
+        setActualArea(meta.defaultArea);
+        setFloorAccess({ floor: 0, hasElevator: true, hasParking: true });
+        await clearProjectState(activeProjectId);
+        setConfirmDialog(null);
+        setActiveView("estimate");
+      },
+    });
+  };
+  const goToProjects = () => {
+    setStage("select");
+    setActiveProjectId(null);
+    setRoomType(null);
+  };
+
   return (
-    <div dir="rtl" lang="he" className="min-h-screen pb-56" style={{ background: C.bg }}>
+    <div dir="rtl" lang="he" className="min-h-screen" style={{ background: C.bg, paddingBottom: "calc(var(--tabbar-h) + 190px)" }}>
       <header
         className="sticky top-0 z-30 px-4 pt-3 pb-3"
         style={{ background: C.bg, borderBottom: `1px solid ${C.borderSoft}` }}
@@ -4154,51 +4399,10 @@ function Estimator({ user, onLogout }) {
               </p>
             )}
           </div>
-          <div className="flex gap-2">
-            <button
-              onClick={() => {
-                setConfirmDialog({
-                  message:
-                    `לאפס את האומדן עבור "${meta.title}"? ` +
-                    "זה ימחק את כל הכמויות ורמות הגימור שהוזנו (מעקב הרכש, הצ'ק-ליסטים והמסמכים לא יושפעו). הפעולה אינה הפיכה.",
-                  onConfirm: async () => {
-                    setQuantities({});
-                    setCategoryTiers({});
-                    setCategorySource({});
-                    setActualArea(meta.defaultArea);
-                    setFloorAccess({ floor: 0, hasElevator: true, hasParking: true });
-                    await clearProjectState(activeProjectId);
-                    setConfirmDialog(null);
-                  },
-                });
-              }}
-              className={`text-xs px-3 py-2 min-h-[36px] rounded-full ${FOCUS_RING}`}
-              style={{ background: C.card, color: "#9C4A24", border: `1px solid ${C.border}`, fontFamily: "Assistant, sans-serif" }}
-            >
-              איפוס אומדן
-            </button>
-            <button
-              onClick={() => {
-                setStage("select");
-                setActiveProjectId(null);
-                setRoomType(null);
-              }}
-              className={`text-xs px-3 py-2 min-h-[36px] rounded-full ${FOCUS_RING}`}
-              style={{ background: C.card, color: C.accentText, border: `1px solid ${C.border}`, fontFamily: "Assistant, sans-serif" }}
-            >
-              פרויקטים אחרים
-            </button>
-            <button
-              onClick={onLogout}
-              aria-label="יציאה מהחשבון"
-              className={`text-xs px-3 py-2 min-h-[36px] rounded-full ${FOCUS_RING}`}
-              style={{ background: C.card, color: C.textFaint, border: `1px solid ${C.border}`, fontFamily: "Assistant, sans-serif" }}
-            >
-              יציאה
-            </button>
-          </div>
         </div>
 
+        {activeView === "estimate" && (
+        <>
         <label htmlFor="item-search" className="sr-only">
           חיפוש פריט
         </label>
@@ -4216,37 +4420,20 @@ function Estimator({ user, onLogout }) {
             fontSize: "16px",
           }}
         />
+        </>
+        )}
       </header>
 
       <main className="px-4 pt-3">
-        <div
-          role="tablist"
-          aria-label="מעבר בין אומדן שיפוץ, מעקב רכש ומדריך"
-          className="flex gap-1 rounded-xl p-1 mb-3"
-          style={{ background: C.card, border: `1px solid ${C.border}` }}
-        >
-          {[
-            { key: "estimate", label: "אומדן שיפוץ" },
-            { key: "procurement", label: "מעקב רכש" },
-            { key: "guide", label: "מדריך ומידע" },
-          ].map((v) => (
-            <button
-              key={v.key}
-              role="tab"
-              aria-selected={activeView === v.key}
-              onClick={() => setActiveView(v.key)}
-              className={`flex-1 py-2.5 min-h-[40px] rounded-lg text-[11px] sm:text-xs font-bold transition-colors ${FOCUS_RING}`}
-              style={{
-                background: activeView === v.key ? C.accent : "transparent",
-                color: activeView === v.key ? C.cardAlt : C.textMuted,
-                fontFamily: "Assistant, sans-serif",
-              }}
-            >
-              {v.label}
-            </button>
-          ))}
-        </div>
-
+        {activeView === "account" && (
+          <AccountPanel
+            projectTitle={`${activeProject ? activeProject.clientName + " · " : ""}${meta.title}`}
+            onReset={requestResetEstimate}
+            onProjects={goToProjects}
+            onLogout={onLogout}
+            onConsult={() => setShowLead(true)}
+          />
+        )}
         {activeView === "procurement" && (
           <ProcurementTracker
             roomType={activeProjectId}
@@ -4265,6 +4452,7 @@ function Estimator({ user, onLogout }) {
         )}
         {activeView === "estimate" && (
           <>
+            <HeroTotal ref={setHeroRef} total={blendedTotal} chosen={chosenCount} count={totalCount} title={meta.title} use2026={use2026} />
             <div
               className="rounded-xl px-3 py-3 mb-3"
               style={{ background: C.card, border: `1px solid ${C.border}` }}
@@ -4491,7 +4679,7 @@ function Estimator({ user, onLogout }) {
         categoryTiers={categoryTiers}
         use2026={use2026}
         floorAccess={floorAccess}
-        hidden={inputFocused}
+        hidden={inputFocused || heroVisible}
         onBulkSetTier={(t) => {
           const all = {};
           categories.forEach((c) => (all[c.name] = t));
@@ -4522,13 +4710,14 @@ function Estimator({ user, onLogout }) {
           onClose={() => setShowSummary(false)}
         />
       )}
-      {!showLead && (
+      <BottomTabs active={activeView} onChange={(v) => { setActiveView(v); window.scrollTo({ top: 0 }); }} hidden={inputFocused} />
+      {!showLead && activeView !== "account" && (
         <button
           type="button"
           onClick={() => setShowLead(true)}
           aria-label="שיחת ייעוץ ללא עלות עם מעצבת פנים"
           className={`fixed right-3 z-30 flex items-center gap-2 px-4 py-3 min-h-[48px] rounded-full text-sm font-bold shadow-lg ${FOCUS_RING}`}
-          style={{ bottom: "104px", background: C.accent, color: C.cardAlt, fontFamily: "Heebo, sans-serif" }}
+          style={{ bottom: activeView === "estimate" && !heroVisible && !inputFocused ? "calc(var(--tabbar-h) + 132px)" : "calc(var(--tabbar-h) + 16px)", background: C.accent, color: C.cardAlt, fontFamily: "Heebo, sans-serif" }}
         >
           <span aria-hidden="true">💬</span>
           שיחת ייעוץ חינם
@@ -4770,7 +4959,7 @@ function AuthScreen() {
         )}
 
         {error && (
-          <p className="text-xs mb-3" style={{ color: "#9C4A24", fontFamily: "Assistant, sans-serif" }}>
+          <p className="text-xs mb-3" style={{ color: C.danger, fontFamily: "Assistant, sans-serif" }}>
             {error}
           </p>
         )}
@@ -4854,7 +5043,7 @@ function ResetPasswordScreen({ onDone }) {
           </button>
         </div>
         {error && (
-          <p role="alert" className="text-xs mb-3" style={{ color: "#9C4A24", fontFamily: "Assistant, sans-serif" }}>
+          <p role="alert" className="text-xs mb-3" style={{ color: C.danger, fontFamily: "Assistant, sans-serif" }}>
             {error}
           </p>
         )}

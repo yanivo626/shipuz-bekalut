@@ -108,7 +108,7 @@ export default function LeadsDashboard({ C, onBack }) {
         </div>
 
         {error && (
-          <p role="alert" className="text-sm mb-3" style={{ color: "#9C4A24", ...font }}>
+          <p role="alert" className="text-sm mb-3" style={{ color: C.danger, ...font }}>
             {error}
           </p>
         )}
