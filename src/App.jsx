@@ -4711,18 +4711,6 @@ function Estimator({ user, onLogout }) {
         />
       )}
       <BottomTabs active={activeView} onChange={(v) => { setActiveView(v); window.scrollTo({ top: 0 }); }} hidden={inputFocused} />
-      {!showLead && activeView !== "account" && (
-        <button
-          type="button"
-          onClick={() => setShowLead(true)}
-          aria-label="שיחת ייעוץ ללא עלות עם מעצבת פנים"
-          className={`fixed right-3 z-30 flex items-center gap-2 px-4 py-3 min-h-[48px] rounded-full text-sm font-bold shadow-lg ${FOCUS_RING}`}
-          style={{ bottom: activeView === "estimate" && !heroVisible && !inputFocused ? "calc(var(--tabbar-h) + 132px)" : "calc(var(--tabbar-h) + 16px)", background: C.accent, color: C.cardAlt, fontFamily: "Heebo, sans-serif" }}
-        >
-          <span aria-hidden="true">💬</span>
-          שיחת ייעוץ חינם
-        </button>
-      )}
       {showOnboarding && <OnboardingModal onClose={closeOnboarding} />}
       {showLead && (
         <ConsultationModal
