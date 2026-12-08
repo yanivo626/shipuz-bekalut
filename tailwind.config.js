@@ -2,6 +2,14 @@
 export default {
   content: ["./index.html", "./src/**/*.{js,jsx}"],
   theme: {
+    // Larger text across the app (readability request).
+    fontSize: {
+      xs: ["0.9rem", { lineHeight: "1.35rem" }],
+      sm: ["1.0625rem", { lineHeight: "1.6rem" }],
+      base: ["1.1875rem", { lineHeight: "1.75rem" }],
+      lg: ["1.3125rem", { lineHeight: "1.85rem" }],
+      xl: ["1.5rem", { lineHeight: "2rem" }],
+    },
     extend: {
       // Rounder, friendlier corners across the whole app (design refresh).
       borderRadius: {

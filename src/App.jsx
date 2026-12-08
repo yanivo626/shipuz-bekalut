@@ -425,9 +425,9 @@ function downloadPrintableHtml(filename, title, htmlBody) {
 }
 
 const TIERS = [
-  { key: "low", label: "מנעד בינוני-נמוך", short: "נמוך" },
-  { key: "mid", label: "מנעד בינוני", short: "בינוני" },
-  { key: "high", label: "מנעד גבוה", short: "גבוה" },
+  { key: "low", label: "מנעד בנוי", short: "בנוי" },
+  { key: "mid", label: "מנעד גבוה", short: "גבוה" },
+  { key: "high", label: "מנעד פרימיום", short: "פרימיום" },
 ];
 
 const FOCUS_RING =
@@ -937,7 +937,7 @@ function CalendarAddButton({ title, dateStr, details }) {
         href={googleCalendarUrl(title, dateStr, details)}
         target="_blank"
         rel="noopener noreferrer"
-        className={`inline-flex items-center gap-1 mt-1.5 text-[11px] font-semibold ${FOCUS_RING}`}
+        className={`inline-flex items-center gap-1 mt-1.5 text-[14px] font-semibold ${FOCUS_RING}`}
         style={{ color: C.accentText, fontFamily: "Assistant, sans-serif" }}
       >
         📅 הוספה ליומן Google
@@ -971,7 +971,7 @@ function CalendarAddButton({ title, dateStr, details }) {
     <button
       onClick={handleClick}
       disabled={state === "saving" || state === "done"}
-      className={`inline-flex items-center gap-1 mt-1.5 text-[11px] font-semibold ${FOCUS_RING}`}
+      className={`inline-flex items-center gap-1 mt-1.5 text-[14px] font-semibold ${FOCUS_RING}`}
       style={{ color: state === "error" ? C.danger : C.accentText, fontFamily: "Assistant, sans-serif" }}
     >
       {labels[state]}
@@ -996,7 +996,7 @@ function TierPicker({ value, onChange, label, size = "normal" }) {
             aria-checked={selected}
             onClick={() => onChange(t.key)}
             className={`flex-1 rounded-lg font-bold transition-colors ${
-              size === "small" ? "py-1.5 min-h-[32px] text-[11px]" : "py-2 min-h-[40px] text-xs"
+              size === "small" ? "py-1.5 min-h-[32px] text-[14px]" : "py-2 min-h-[40px] text-xs"
             } ${FOCUS_RING}`}
             style={{
               background: selected ? C.accent : "transparent",
@@ -1079,7 +1079,7 @@ function PageHeader() {
         שיפוץ בקלות
       </h1>
       <span
-        className="inline-block text-[11px] font-bold rounded-full px-3 py-1 mb-3"
+        className="inline-block text-[14px] font-bold rounded-full px-3 py-1 mb-3"
         style={{ background: C.accentSoft, color: C.accentText, fontFamily: "Assistant, sans-serif" }}
       >
         מחירים מעודכנים לשנת 2026
@@ -1561,7 +1561,7 @@ function ItemRow({ item, qty, onChange, activeTier, isOverride = false, onTierCh
         <div className="flex-1 min-w-0">
           {item.group && (
             <p
-              className="text-[11px] mb-0.5"
+              className="text-[14px] mb-0.5"
               style={{ color: C.accentText, fontFamily: "Assistant, sans-serif" }}
             >
               {item.group}
@@ -1698,7 +1698,7 @@ function ItemRow({ item, qty, onChange, activeTier, isOverride = false, onTierCh
                 boxShadow: selected ? "0 4px 12px rgba(212,74,27,0.25)" : "none",
               }}
             >
-              <p className="text-[11px]" style={{ color: selected ? C.cardAlt : C.textFaint, fontFamily: "Assistant, sans-serif" }}>
+              <p className="text-[14px]" style={{ color: selected ? C.cardAlt : C.textFaint, fontFamily: "Assistant, sans-serif" }}>
                 {t.short}
               </p>
               <p
@@ -1712,7 +1712,7 @@ function ItemRow({ item, qty, onChange, activeTier, isOverride = false, onTierCh
         })}
       </div>
       {isOverride && (
-        <p className="text-[11px] mt-1" style={{ color: C.accentText, fontFamily: "Assistant, sans-serif" }}>
+        <p className="text-[14px] mt-1" style={{ color: C.accentText, fontFamily: "Assistant, sans-serif" }}>
           נבחר ידנית לפריט זה · לחיצה על רמת הגימור של הקטגוריה מחזירה לברירת המחדל
         </p>
       )}
@@ -1741,7 +1741,7 @@ function CategoryAccordion({
   const panelId = useId();
   const mult = catMult(category.name, use2026) * floorAccessMult(category.name, floorAccess);
   const chosenCount = category.items.filter(
-    (it) => (quantities[it.id] ?? it.qty) > 0
+    (it) => (quantities[it.id] ?? 0) > 0
   ).length;
 
   // Estimate for this category: every item at its own tier (manual override
@@ -1749,7 +1749,7 @@ function CategoryAccordion({
   const estimateTotal = useMemo(() => {
     let sum = 0;
     category.items.forEach((it) => {
-      const q = quantities[it.id] ?? it.qty;
+      const q = quantities[it.id] ?? 0;
       const itemTier = itemTiers[it.id] || tier;
       sum += q * (it[itemTier] || 0) * mult;
     });
@@ -1796,7 +1796,7 @@ function CategoryAccordion({
               {category.name}
               {catMult(category.name, use2026) !== 1 && !useActual && (
                 <span
-                  className="text-[10px] font-semibold rounded-full px-1.5 py-0.5 mr-1.5 align-middle"
+                  className="text-[13px] font-semibold rounded-full px-1.5 py-0.5 mr-1.5 align-middle"
                   style={{ background: C.accentSoft, color: C.accentText }}
                 >
                   מחירי 2026 (+{Math.round((catMult(category.name, use2026) - 1) * 100)}%)
@@ -1804,7 +1804,7 @@ function CategoryAccordion({
               )}
               {floorAccessMult(category.name, floorAccess) !== 1 && !useActual && (
                 <span
-                  className="text-[10px] font-semibold rounded-full px-1.5 py-0.5 mr-1.5 align-middle"
+                  className="text-[13px] font-semibold rounded-full px-1.5 py-0.5 mr-1.5 align-middle"
                   style={{ background: "#E4E9EF", color: "#3E5E8A" }}
                 >
                   קומה/נגישות (+{Math.round((floorAccessMult(category.name, floorAccess) - 1) * 100)}%)
@@ -1812,7 +1812,7 @@ function CategoryAccordion({
               )}
               {useActual && (
                 <span
-                  className="text-[10px] font-semibold rounded-full px-1.5 py-0.5 mr-1.5 align-middle"
+                  className="text-[13px] font-semibold rounded-full px-1.5 py-0.5 mr-1.5 align-middle"
                   style={{ background: "#DCEBDF", color: "#3E7A4A" }}
                 >
                   מחיר בפועל
@@ -1820,7 +1820,7 @@ function CategoryAccordion({
               )}
             </span>
             <span
-              className="text-[11px]"
+              className="text-[14px]"
               style={{ color: C.accentText, fontFamily: "Assistant, sans-serif" }}
             >
               {useActual
@@ -1840,7 +1840,7 @@ function CategoryAccordion({
         <div id={panelId} className="px-4 pb-2" style={{ borderTop: `1px solid ${C.borderSoft}` }}>
           {hasActualQuotes && (
             <div className="pt-3 mb-3 rounded-xl p-3" style={{ background: C.bg }}>
-              <p className="text-[11px] mb-1.5 font-semibold" style={{ color: C.text, fontFamily: "Assistant, sans-serif" }}>
+              <p className="text-[14px] mb-1.5 font-semibold" style={{ color: C.text, fontFamily: "Assistant, sans-serif" }}>
                 מקור המחיר לקטגוריה זו
               </p>
               <div className="flex gap-1 rounded-xl p-1 mb-3" style={{ background: C.card, border: `1px solid ${C.border}` }}>
@@ -1880,7 +1880,7 @@ function CategoryAccordion({
                           <button
                             key={q.id}
                             onClick={() => onSelectQuote(it.id, q.id)}
-                            className={`text-[11px] rounded-full px-2.5 py-1.5 ${FOCUS_RING}`}
+                            className={`text-[14px] rounded-full px-2.5 py-1.5 ${FOCUS_RING}`}
                             style={{
                               background: q.selected ? "#3E7A4A" : C.card,
                               color: q.selected ? "#fff" : C.textMuted,
@@ -1894,7 +1894,7 @@ function CategoryAccordion({
                       </div>
                     </div>
                   ))}
-                  <p className="text-[11px] mt-2" style={{ color: C.textFaint, fontFamily: "Assistant, sans-serif" }}>
+                  <p className="text-[14px] mt-2" style={{ color: C.textFaint, fontFamily: "Assistant, sans-serif" }}>
                     ניהול מלא של ההצעות (תשלומים, תמונות, תאריכים) בטאב "מעקב רכש".
                   </p>
                 </div>
@@ -1904,7 +1904,7 @@ function CategoryAccordion({
 
           <div className="pt-1">
             <p
-              className="text-[11px] mb-1.5"
+              className="text-[14px] mb-1.5"
               style={{ color: C.textFaint, fontFamily: "Assistant, sans-serif" }}
             >
               רמת גימור לקטגוריה זו
@@ -1928,7 +1928,7 @@ function CategoryAccordion({
             <ItemRow
               key={it.id}
               item={it}
-              qty={quantities[it.id] ?? it.qty}
+              qty={quantities[it.id] ?? 0}
               onChange={(v) => onQtyChange(it.id, v)}
               activeTier={itemTiers[it.id] || tier}
               isOverride={!!itemTiers[it.id]}
@@ -1949,7 +1949,7 @@ function SummaryPanel({ categories, quantities, categoryTiers, use2026, floorAcc
   categories.forEach((c) => {
     const mult = catMult(c.name, use2026) * floorAccessMult(c.name, floorAccess);
     c.items.forEach((it) => {
-      const q = quantities[it.id] ?? it.qty;
+      const q = quantities[it.id] ?? 0;
       const tier = tierFor(categoryTiers, c.name, it.id);
       if (q > 0) chosen.push({ ...it, q, cat: c.name, tier, mult });
     });
@@ -2033,7 +2033,7 @@ function SummaryPanel({ categories, quantities, categoryTiers, use2026, floorAcc
                   <p className="text-sm font-semibold truncate" style={{ color: C.text, fontFamily: "Assistant, sans-serif" }}>
                     {it.name}
                   </p>
-                  <p className="text-[11px]" style={{ color: C.textFaint, fontFamily: "Assistant, sans-serif" }}>
+                  <p className="text-[14px]" style={{ color: C.textFaint, fontFamily: "Assistant, sans-serif" }}>
                     {it.cat} · {it.q} {it.unit === "lump" ? "" : it.unit} · {TIERS.find((t) => t.key === it.tier).short}
                   </p>
                 </div>
@@ -2052,7 +2052,7 @@ function SummaryPanel({ categories, quantities, categoryTiers, use2026, floorAcc
 const ONBOARD_KEY = "shipuz_onboarded_v1";
 const ONBOARD_STEPS = [
   { icon: "📐", title: "מזינים כמויות", text: "בכל קטגוריה מזינים כמה צריך (מ\"ר, יחידות). רק פריטים שרלוונטיים לכם, והשאר נשאר על אפס." },
-  { icon: "🎚️", title: "בוחרים רמת גימור", text: "לכל פריט אפשר לבחור מנעד מחיר: בינוני-נמוך, בינוני או גבוה. הסכום הכולל מתעדכן מיד בסרגל התחתון." },
+  { icon: "🎚️", title: "בוחרים רמת גימור", text: "לכל פריט אפשר לבחור מנעד מחיר: בנוי, גבוה או פרימיום. הסכום הכולל מתעדכן מיד בסרגל התחתון." },
   { icon: "📄", title: "שומרים ומדברים עם מעצבת", text: "בסיכום אפשר להוריד את האומדן ל-PDF, ובכל שלב אפשר לבקש שיחת ייעוץ ראשונית ללא עלות." },
 ];
 
@@ -2221,7 +2221,7 @@ function Dashboard({
       const mult = catMult(c.name, use2026) * floorAccessMult(c.name, floorAccess);
       let sub = 0;
       c.items.forEach((it) => {
-        const q = quantities[it.id] ?? it.qty;
+        const q = quantities[it.id] ?? 0;
         sub += q * (it[tierFor(categoryTiers, c.name, it.id)] || 0) * mult;
       });
       if (sub > 0) {
@@ -2236,7 +2236,7 @@ function Dashboard({
       `כולל מע"מ (17%): ₪${fmt(blendedWithVat)}`,
       ``,
       `להשוואה — אם כל הקטגוריות היו באותה רמת גימור:`,
-      `הכל נמוך: ₪${fmt(uniformTotals.low)} · הכל בינוני: ₪${fmt(uniformTotals.mid)} · הכל גבוה: ₪${fmt(uniformTotals.high)}`,
+      `הכל בנוי: ₪${fmt(uniformTotals.low)} · הכל גבוה: ₪${fmt(uniformTotals.mid)} · הכל פרימיום: ₪${fmt(uniformTotals.high)}`,
       ``,
       `אומדן בלבד — אינו מהווה הצעת מחיר או התחייבות כספית. שמרית אוחיון תכנון ועיצוב פנים.`
     );
@@ -2279,13 +2279,13 @@ function Dashboard({
       <div className="px-4 pb-1 flex items-center justify-between gap-2">
         <button
           onClick={onOpenSummary}
-          className={`text-[11px] px-2 py-1 rounded-full shrink-0 ${FOCUS_RING}`}
+          className={`text-[14px] px-2 py-1 rounded-full shrink-0 ${FOCUS_RING}`}
           style={{ background: C.accentSoft, color: C.accentText, fontFamily: "Assistant, sans-serif" }}
         >
           {chosenCount}/{totalCount} פריטים
         </button>
         <p
-          className="text-[11px] text-center flex-1"
+          className="text-[14px] text-center flex-1"
           style={{ color: C.textFaint, fontFamily: "Assistant, sans-serif" }}
         >
           סה"כ מחיר השיפוץ — לפי רמת הגימור שנבחרה בכל קטגוריה
@@ -2300,7 +2300,7 @@ function Dashboard({
         >
           ₪{fmt(blendedTotal)}
         </p>
-        <p className="text-[11px]" style={{ color: C.textFaint, fontFamily: "Assistant, sans-serif" }}>
+        <p className="text-[14px]" style={{ color: C.textFaint, fontFamily: "Assistant, sans-serif" }}>
           כולל מע"מ: ₪{fmt(blendedWithVat)}
         </p>
       </div>
@@ -2308,7 +2308,7 @@ function Dashboard({
       {expanded && (
         <div className="px-4 pt-3 pb-3 border-t" style={{ borderColor: C.borderSoft }}>
           <p
-            className="text-[11px] mb-1.5"
+            className="text-[14px] mb-1.5"
             style={{ color: C.textFaint, fontFamily: "Assistant, sans-serif" }}
           >
             להשוואה — אם כל הקטגוריות היו באותה רמת גימור
@@ -2316,7 +2316,7 @@ function Dashboard({
           <div className="grid grid-cols-3 gap-2 mb-3">
             {TIERS.map((t) => (
               <div key={t.key} className="text-center rounded-xl py-2" style={{ background: C.bg }}>
-                <p className="text-[11px]" style={{ color: C.textFaint, fontFamily: "Assistant, sans-serif" }}>
+                <p className="text-[14px]" style={{ color: C.textFaint, fontFamily: "Assistant, sans-serif" }}>
                   הכל {t.short}
                 </p>
                 <p className="text-sm font-bold" style={{ color: C.text, fontFamily: "Heebo, sans-serif" }}>
@@ -2327,7 +2327,7 @@ function Dashboard({
           </div>
 
           <p
-            className="text-[11px] mb-1.5"
+            className="text-[14px] mb-1.5"
             style={{ color: C.textFaint, fontFamily: "Assistant, sans-serif" }}
           >
             קביעה גורפת של רמת הגימור לכל הקטגוריות (ניתן עדיין לשנות כל קטגוריה בנפרד)
@@ -2340,7 +2340,7 @@ function Dashboard({
           />
 
           <p
-            className="text-[11px] text-center mt-3 leading-relaxed"
+            className="text-[14px] text-center mt-3 leading-relaxed"
             style={{ color: C.textFaint, fontFamily: "Assistant, sans-serif" }}
           >
             "סה"כ עלות השיפוץ במציאות כולל מע"מ" — אומדן בלבד, אינו מהווה
@@ -2349,13 +2349,13 @@ function Dashboard({
           {use2026 && (
             <details className="mt-2">
               <summary
-                className="text-[11px] text-center cursor-pointer font-semibold"
+                className="text-[14px] text-center cursor-pointer font-semibold"
                 style={{ color: C.accentText, fontFamily: "Assistant, sans-serif" }}
               >
                 על מה מבוססת התאמת מחירי 2026?
               </summary>
               <p
-                className="text-[11px] leading-relaxed mt-1"
+                className="text-[14px] leading-relaxed mt-1"
                 style={{ color: C.textFaint, fontFamily: "Assistant, sans-serif" }}
               >
                 {DATA.priceAdjustment2026.note}
@@ -2445,7 +2445,7 @@ function PhotoField({ photoKey, onPhotoKeyChange }) {
           <button
             onClick={remove}
             aria-label="הסרת התמונה"
-            className={`absolute -top-1.5 -right-1.5 w-5 h-5 rounded-full text-[10px] font-bold ${FOCUS_RING}`}
+            className={`absolute -top-1.5 -right-1.5 w-5 h-5 rounded-full text-[13px] font-bold ${FOCUS_RING}`}
             style={{ background: C.text, color: C.cardAlt }}
           >
             ✕
@@ -2454,7 +2454,7 @@ function PhotoField({ photoKey, onPhotoKeyChange }) {
       ) : (
         <label
           htmlFor={inputId}
-          className={`flex items-center justify-center w-14 h-14 rounded-lg cursor-pointer text-[10px] text-center leading-tight ${FOCUS_RING}`}
+          className={`flex items-center justify-center w-14 h-14 rounded-lg cursor-pointer text-[13px] text-center leading-tight ${FOCUS_RING}`}
           style={{ border: `1px dashed ${C.border}`, color: C.textFaint, fontFamily: "Assistant, sans-serif" }}
         >
           {busy ? "טוען..." : "צילום / תמונה"}
@@ -2507,7 +2507,7 @@ function QuoteRow({ quote, onChange, onDelete, onSelect, itemName, category }) {
                 <button
                   key={s}
                   onClick={() => onChange({ ...quote, supplier: s })}
-                  className={`text-[11px] rounded-full px-2.5 py-1 ${FOCUS_RING}`}
+                  className={`text-[14px] rounded-full px-2.5 py-1 ${FOCUS_RING}`}
                   style={{
                     background: quote.supplier === s ? C.accent : C.card,
                     color: quote.supplier === s ? C.cardAlt : C.accentText,
@@ -2546,7 +2546,7 @@ function QuoteRow({ quote, onChange, onDelete, onSelect, itemName, category }) {
 
       <div className="grid grid-cols-2 gap-2 mb-2">
         <div>
-          <label className="text-[11px] block mb-1" style={{ color: C.textFaint, fontFamily: "Assistant, sans-serif" }}>
+          <label className="text-[14px] block mb-1" style={{ color: C.textFaint, fontFamily: "Assistant, sans-serif" }}>
             סכום ההצעה (₪)
           </label>
           <input
@@ -2564,7 +2564,7 @@ function QuoteRow({ quote, onChange, onDelete, onSelect, itemName, category }) {
           />
         </div>
         <div>
-          <label className="text-[11px] block mb-1" style={{ color: C.textFaint, fontFamily: "Assistant, sans-serif" }}>
+          <label className="text-[14px] block mb-1" style={{ color: C.textFaint, fontFamily: "Assistant, sans-serif" }}>
             סטטוס
           </label>
           <select
@@ -2585,7 +2585,7 @@ function QuoteRow({ quote, onChange, onDelete, onSelect, itemName, category }) {
 
       <div className="grid grid-cols-2 gap-2 mb-2">
         <div>
-          <label className="text-[11px] block mb-1" style={{ color: C.textFaint, fontFamily: "Assistant, sans-serif" }}>
+          <label className="text-[14px] block mb-1" style={{ color: C.textFaint, fontFamily: "Assistant, sans-serif" }}>
             שולם עד כה (₪)
           </label>
           <input
@@ -2603,7 +2603,7 @@ function QuoteRow({ quote, onChange, onDelete, onSelect, itemName, category }) {
           />
         </div>
         <div>
-          <label className="text-[11px] block mb-1" style={{ color: C.textFaint, fontFamily: "Assistant, sans-serif" }}>
+          <label className="text-[14px] block mb-1" style={{ color: C.textFaint, fontFamily: "Assistant, sans-serif" }}>
             יתרה לתשלום
           </label>
           <div
@@ -2622,7 +2622,7 @@ function QuoteRow({ quote, onChange, onDelete, onSelect, itemName, category }) {
 
       <div className="grid grid-cols-2 gap-2 mb-2">
         <div>
-          <label className="text-[11px] block mb-1" style={{ color: C.textFaint, fontFamily: "Assistant, sans-serif" }}>
+          <label className="text-[14px] block mb-1" style={{ color: C.textFaint, fontFamily: "Assistant, sans-serif" }}>
             תאריך ההצעה
           </label>
           <input
@@ -2635,7 +2635,7 @@ function QuoteRow({ quote, onChange, onDelete, onSelect, itemName, category }) {
           />
         </div>
         <div>
-          <label className="text-[11px] block mb-1" style={{ color: C.textFaint, fontFamily: "Assistant, sans-serif" }}>
+          <label className="text-[14px] block mb-1" style={{ color: C.textFaint, fontFamily: "Assistant, sans-serif" }}>
             תאריך אספקה משוער
           </label>
           <input
@@ -2657,7 +2657,7 @@ function QuoteRow({ quote, onChange, onDelete, onSelect, itemName, category }) {
       </div>
 
       <div className="mb-2">
-        <label className="text-[11px] block mb-1" style={{ color: C.textFaint, fontFamily: "Assistant, sans-serif" }}>
+        <label className="text-[14px] block mb-1" style={{ color: C.textFaint, fontFamily: "Assistant, sans-serif" }}>
           תוקף אחריות עד
         </label>
         <div className="flex items-center gap-2">
@@ -2682,7 +2682,7 @@ function QuoteRow({ quote, onChange, onDelete, onSelect, itemName, category }) {
             }
             return (
               <span
-                className="shrink-0 text-[11px] font-semibold rounded-full px-2.5 py-1.5"
+                className="shrink-0 text-[14px] font-semibold rounded-full px-2.5 py-1.5"
                 style={{ background: bg, color: fg, fontFamily: "Assistant, sans-serif" }}
               >
                 {label}
@@ -2704,7 +2704,7 @@ function QuoteRow({ quote, onChange, onDelete, onSelect, itemName, category }) {
 
       <div className="flex items-center gap-3 mb-2">
         <div>
-          <p className="text-[11px] mb-1" style={{ color: C.textFaint, fontFamily: "Assistant, sans-serif" }}>
+          <p className="text-[14px] mb-1" style={{ color: C.textFaint, fontFamily: "Assistant, sans-serif" }}>
             תמונת מוצר
           </p>
           <PhotoField
@@ -2713,7 +2713,7 @@ function QuoteRow({ quote, onChange, onDelete, onSelect, itemName, category }) {
           />
         </div>
         <div>
-          <p className="text-[11px] mb-1" style={{ color: C.textFaint, fontFamily: "Assistant, sans-serif" }}>
+          <p className="text-[14px] mb-1" style={{ color: C.textFaint, fontFamily: "Assistant, sans-serif" }}>
             קבלה / הזמנה
           </p>
           <PhotoField
@@ -2821,7 +2821,7 @@ function ProcurementItemCard({ item, categories, onChange, onDelete, onSaveNow }
         aria-controls={panelId}
         className={`w-full flex items-center justify-between gap-2 px-4 pb-3 text-right ${FOCUS_RING}`}
       >
-        <span className="text-[11px]" style={{ color: C.textFaint, fontFamily: "Assistant, sans-serif" }}>
+        <span className="text-[14px]" style={{ color: C.textFaint, fontFamily: "Assistant, sans-serif" }}>
           {hasUrgent && <span style={{ color: "#8A6412" }}>🔥 דחוף · </span>}
           {item.quotes.length > 0
             ? `${item.quotes.length} הצעות מחיר` +
@@ -2846,7 +2846,7 @@ function ProcurementItemCard({ item, categories, onChange, onDelete, onSaveNow }
       {open && (
         <div id={panelId} className="px-4 pb-4" style={{ borderTop: `1px solid ${C.borderSoft}` }}>
           <div className="pt-3 mb-3">
-            <label className="text-[11px] block mb-1" style={{ color: C.textFaint, fontFamily: "Assistant, sans-serif" }}>
+            <label className="text-[14px] block mb-1" style={{ color: C.textFaint, fontFamily: "Assistant, sans-serif" }}>
               קטגוריה משויכת (אופציונלי)
             </label>
             <select
@@ -2978,8 +2978,8 @@ function DocumentThumbnail({ doc, onOpen, onDelete }) {
           aria-label={`פתיחת ${doc.label} (PDF)`}
         >
           <span className="text-2xl" aria-hidden="true">📄</span>
-          <span className="text-[10px] font-bold mt-1">PDF</span>
-          <span className="text-[10px] truncate max-w-full" style={{ color: C.textMuted }}>
+          <span className="text-[13px] font-bold mt-1">PDF</span>
+          <span className="text-[13px] truncate max-w-full" style={{ color: C.textMuted }}>
             {doc.label}
           </span>
         </a>
@@ -2987,7 +2987,7 @@ function DocumentThumbnail({ doc, onOpen, onDelete }) {
           <button
             onClick={onDelete}
             aria-label={`מחיקת ${doc.label}`}
-            className={`absolute -top-1.5 -right-1.5 w-5 h-5 rounded-full text-[10px] font-bold ${FOCUS_RING}`}
+            className={`absolute -top-1.5 -right-1.5 w-5 h-5 rounded-full text-[13px] font-bold ${FOCUS_RING}`}
             style={{ background: C.text, color: C.cardAlt }}
           >
             ✕
@@ -3017,7 +3017,7 @@ function DocumentThumbnail({ doc, onOpen, onDelete }) {
       >
         <img src={dataUrl} alt={doc.label} className="w-full h-full object-cover" />
         <span
-          className="absolute bottom-0 inset-x-0 text-[10px] px-1.5 py-1 truncate"
+          className="absolute bottom-0 inset-x-0 text-[13px] px-1.5 py-1 truncate"
           style={{ background: "rgba(43,38,34,0.72)", color: "#fff", fontFamily: "Assistant, sans-serif" }}
         >
           {doc.kindLabel}
@@ -3027,7 +3027,7 @@ function DocumentThumbnail({ doc, onOpen, onDelete }) {
         <button
           onClick={onDelete}
           aria-label={`מחיקת ${doc.label}`}
-          className={`absolute -top-1.5 -right-1.5 w-5 h-5 rounded-full text-[10px] font-bold ${FOCUS_RING}`}
+          className={`absolute -top-1.5 -right-1.5 w-5 h-5 rounded-full text-[13px] font-bold ${FOCUS_RING}`}
           style={{ background: C.text, color: C.cardAlt }}
         >
           ✕
@@ -3318,7 +3318,7 @@ function ProcurementTracker({ roomType, categories, quantities, categoryTiers, u
       const mult = catMult(catName, use2026) * floorAccessMult(catName, floorAccess);
       let budgeted = 0;
       cat.items.forEach((it) => {
-        const q = (quantities && quantities[it.id]) ?? it.qty;
+        const q = (quantities && quantities[it.id]) ?? 0;
         budgeted += q * (it[tierFor(categoryTiers, catName, it.id)] || 0) * mult;
       });
       const actual = items
@@ -3482,7 +3482,7 @@ function ProcurementTracker({ roomType, categories, quantities, categoryTiers, u
         </div>
         <div className="grid grid-cols-3 gap-2">
           <div className="text-center rounded-xl py-2" style={{ background: C.bg }}>
-            <p className="text-[11px]" style={{ color: C.textFaint, fontFamily: "Assistant, sans-serif" }}>
+            <p className="text-[14px]" style={{ color: C.textFaint, fontFamily: "Assistant, sans-serif" }}>
               סה"כ הצעות נבחרות
             </p>
             <p className="text-sm font-bold" style={{ color: C.text, fontFamily: "Heebo, sans-serif" }}>
@@ -3490,7 +3490,7 @@ function ProcurementTracker({ roomType, categories, quantities, categoryTiers, u
             </p>
           </div>
           <div className="text-center rounded-xl py-2" style={{ background: balanceDue > 0 ? C.accentSoft : C.bg }}>
-            <p className="text-[11px]" style={{ color: balanceDue > 0 ? C.accentText : C.textFaint, fontFamily: "Assistant, sans-serif" }}>
+            <p className="text-[14px]" style={{ color: balanceDue > 0 ? C.accentText : C.textFaint, fontFamily: "Assistant, sans-serif" }}>
               יתרה לתשלום
             </p>
             <p className="text-sm font-bold" style={{ color: balanceDue > 0 ? C.accent : C.text, fontFamily: "Heebo, sans-serif" }}>
@@ -3498,7 +3498,7 @@ function ProcurementTracker({ roomType, categories, quantities, categoryTiers, u
             </p>
           </div>
           <div className="text-center rounded-xl py-2" style={{ background: overdue > 0 ? "#FBE3D8" : C.bg }}>
-            <p className="text-[11px]" style={{ color: overdue > 0 ? "#9C4A24" : C.textFaint, fontFamily: "Assistant, sans-serif" }}>
+            <p className="text-[14px]" style={{ color: overdue > 0 ? "#9C4A24" : C.textFaint, fontFamily: "Assistant, sans-serif" }}>
               אספקה באיחור
             </p>
             <p className="text-sm font-bold" style={{ color: overdue > 0 ? "#9C4A24" : C.text, fontFamily: "Heebo, sans-serif" }}>
@@ -3510,7 +3510,7 @@ function ProcurementTracker({ roomType, categories, quantities, categoryTiers, u
         {(warrantyExpired > 0 || warrantyExpiringSoon > 0 || urgentPending > 0) && (
           <div className="grid grid-cols-3 gap-2 mt-2">
             <div className="text-center rounded-xl py-2" style={{ background: urgentPending > 0 ? "#FBEBD0" : C.bg }}>
-              <p className="text-[11px]" style={{ color: urgentPending > 0 ? "#8A6412" : C.textFaint, fontFamily: "Assistant, sans-serif" }}>
+              <p className="text-[14px]" style={{ color: urgentPending > 0 ? "#8A6412" : C.textFaint, fontFamily: "Assistant, sans-serif" }}>
                 פריטים דחופים
               </p>
               <p className="text-sm font-bold" style={{ color: urgentPending > 0 ? "#8A6412" : C.text, fontFamily: "Heebo, sans-serif" }}>
@@ -3518,7 +3518,7 @@ function ProcurementTracker({ roomType, categories, quantities, categoryTiers, u
               </p>
             </div>
             <div className="text-center rounded-xl py-2" style={{ background: warrantyExpired > 0 ? "#FBE3D8" : C.bg }}>
-              <p className="text-[11px]" style={{ color: warrantyExpired > 0 ? "#9C4A24" : C.textFaint, fontFamily: "Assistant, sans-serif" }}>
+              <p className="text-[14px]" style={{ color: warrantyExpired > 0 ? "#9C4A24" : C.textFaint, fontFamily: "Assistant, sans-serif" }}>
                 אחריות שפגה
               </p>
               <p className="text-sm font-bold" style={{ color: warrantyExpired > 0 ? "#9C4A24" : C.text, fontFamily: "Heebo, sans-serif" }}>
@@ -3526,7 +3526,7 @@ function ProcurementTracker({ roomType, categories, quantities, categoryTiers, u
               </p>
             </div>
             <div className="text-center rounded-xl py-2" style={{ background: warrantyExpiringSoon > 0 ? "#FBEBD0" : C.bg }}>
-              <p className="text-[11px]" style={{ color: warrantyExpiringSoon > 0 ? "#8A6412" : C.textFaint, fontFamily: "Assistant, sans-serif" }}>
+              <p className="text-[14px]" style={{ color: warrantyExpiringSoon > 0 ? "#8A6412" : C.textFaint, fontFamily: "Assistant, sans-serif" }}>
                 אחריות עומדת לפוג
               </p>
               <p className="text-sm font-bold" style={{ color: warrantyExpiringSoon > 0 ? "#8A6412" : C.text, fontFamily: "Heebo, sans-serif" }}>
@@ -3853,7 +3853,7 @@ function TimelineSection() {
           <div key={s.title} className="flex gap-3 pb-4 last:pb-0">
             <div className="flex flex-col items-center shrink-0">
               <span
-                className="w-6 h-6 rounded-full flex items-center justify-center text-[11px] font-bold"
+                className="w-6 h-6 rounded-full flex items-center justify-center text-[14px] font-bold"
                 style={{ background: C.accent, color: C.cardAlt, fontFamily: "Heebo, sans-serif" }}
               >
                 {i + 1}
@@ -3930,7 +3930,7 @@ function ReserveCalculator({ blendedTotal }) {
         </p>
         <div className="grid grid-cols-2 gap-2">
           <div className="text-center rounded-xl py-2.5" style={{ background: C.bg }}>
-            <p className="text-[11px]" style={{ color: C.textFaint, fontFamily: "Assistant, sans-serif" }}>
+            <p className="text-[14px]" style={{ color: C.textFaint, fontFamily: "Assistant, sans-serif" }}>
               רזרבה מומלצת (15%)
             </p>
             <p className="text-base font-bold" style={{ color: C.text, fontFamily: "Heebo, sans-serif" }}>
@@ -3938,7 +3938,7 @@ function ReserveCalculator({ blendedTotal }) {
             </p>
           </div>
           <div className="text-center rounded-xl py-2.5" style={{ background: C.accentSoft }}>
-            <p className="text-[11px]" style={{ color: C.accentText, fontFamily: "Assistant, sans-serif" }}>
+            <p className="text-[14px]" style={{ color: C.accentText, fontFamily: "Assistant, sans-serif" }}>
               תקציב כולל מומלץ לשריין
             </p>
             <p className="text-base font-bold" style={{ color: C.accent, fontFamily: "Heebo, sans-serif" }}>
@@ -4262,7 +4262,7 @@ function Estimator({ user, onLogout }) {
       }
       c.items.forEach((it) => {
         total += 1;
-        const q = quantities[it.id] ?? it.qty;
+        const q = quantities[it.id] ?? 0;
         if (q > 0) chosen += 1;
         if (!useActual) {
           const amount = q * (it[tierFor(categoryTiers, c.name, it.id)] || 0) * mult;
@@ -4382,7 +4382,7 @@ function Estimator({ user, onLogout }) {
         <div className="flex items-center justify-between mb-2">
           <div className="min-w-0">
             <p
-              className="text-[10px] tracking-widest"
+              className="text-[13px] tracking-widest"
               style={{ color: C.accentText, fontFamily: "Assistant, sans-serif" }}
             >
               שמרית אוחיון · שיפוץ בקלות
@@ -4394,7 +4394,7 @@ function Estimator({ user, onLogout }) {
               {activeProject ? activeProject.clientName : meta.title}
             </h1>
             {activeProject && (
-              <p className="text-[11px]" style={{ color: C.textFaint, fontFamily: "Assistant, sans-serif" }}>
+              <p className="text-[14px]" style={{ color: C.textFaint, fontFamily: "Assistant, sans-serif" }}>
                 {meta.title}
               </p>
             )}
@@ -4453,6 +4453,14 @@ function Estimator({ user, onLogout }) {
         {activeView === "estimate" && (
           <>
             <HeroTotal ref={setHeroRef} total={blendedTotal} chosen={chosenCount} count={totalCount} title={meta.title} use2026={use2026} />
+            <button
+              type="button"
+              onClick={requestResetEstimate}
+              className={`w-full mb-3 py-3 min-h-[48px] rounded-xl text-sm font-bold ${FOCUS_RING}`}
+              style={{ background: C.chip, color: C.danger, border: `1px solid ${C.border}`, fontFamily: "Heebo, sans-serif" }}
+            >
+              ↺ איפוס האומדן (חזרה ל-₪0)
+            </button>
             <div
               className="rounded-xl px-3 py-3 mb-3"
               style={{ background: C.card, border: `1px solid ${C.border}` }}
@@ -4460,7 +4468,7 @@ function Estimator({ user, onLogout }) {
               <label htmlFor="apt-area" className="text-xs font-bold block mb-1" style={{ color: C.text, fontFamily: "Heebo, sans-serif" }}>
                 גודל הדירה בפועל (מ"ר נטו)
               </label>
-              <p className="text-[11px] mb-2 leading-snug" style={{ color: C.textFaint, fontFamily: "Assistant, sans-serif" }}>
+              <p className="text-[14px] mb-2 leading-snug" style={{ color: C.textFaint, fontFamily: "Assistant, sans-serif" }}>
                 משנה אוטומטית את כמויות המדידה, ההריסה והריצוף הכללי לפי הגודל האמיתי של הדירה שלכם (ברירת המחדל: {meta.defaultArea} מ"ר).
               </p>
               <div className="flex items-center gap-2">
@@ -4500,7 +4508,7 @@ function Estimator({ user, onLogout }) {
               <p className="text-xs font-bold mb-1" style={{ color: C.text, fontFamily: "Heebo, sans-serif" }}>
                 קומה ונגישות
               </p>
-              <p className="text-[11px] mb-2 leading-snug" style={{ color: C.textFaint, fontFamily: "Assistant, sans-serif" }}>
+              <p className="text-[14px] mb-2 leading-snug" style={{ color: C.textFaint, fontFamily: "Assistant, sans-serif" }}>
                 משפיע על עלות הריסה/פינוי והובלת חומרים כבדים (קבלן, ריצוף, שיש, מטבח, נגרות, אלומיניום) — קומות גבוהות בלי מעלית או בלי גישת רכב עולות יותר.
               </p>
               <div className="flex items-center gap-2 mb-2">
@@ -4550,7 +4558,7 @@ function Estimator({ user, onLogout }) {
                 </button>
               </div>
               {(floorAccess.floor > 0 || !floorAccess.hasElevator || !floorAccess.hasParking) && (
-                <p className="text-[11px]" style={{ color: "#3E5E8A", fontFamily: "Assistant, sans-serif" }}>
+                <p className="text-[14px]" style={{ color: "#3E5E8A", fontFamily: "Assistant, sans-serif" }}>
                   תוספת משוערת לקטגוריות הרגישות: +{Math.round((floorAccessMult("קבלן שיפוצים", floorAccess) - 1) * 100)}%
                 </p>
               )}
@@ -4574,7 +4582,7 @@ function Estimator({ user, onLogout }) {
                   מחירי {use2026 ? "2026" : "2024"}
                 </p>
                 <p
-                  className="text-[11px] leading-snug"
+                  className="text-[14px] leading-snug"
                   style={{ color: C.textFaint, fontFamily: "Assistant, sans-serif" }}
                 >
                   {use2026
@@ -4607,8 +4615,8 @@ function Estimator({ user, onLogout }) {
               className="text-xs mb-3 leading-relaxed"
               style={{ color: C.textFaint, fontFamily: "Assistant, sans-serif" }}
             >
-              בכל קטגוריה למטה אפשר לבחור בנפרד את רמת הגימור (נמוך / בינוני /
-              גבוה) — פתחו את הקטגוריה ובחרו.
+              בכל קטגוריה למטה אפשר לבחור בנפרד את רמת הגימור (בנוי / גבוה /
+              פרימיום) — פתחו את הקטגוריה ובחרו.
             </p>
             {filteredCategories.map((cat) => (
               <CategoryAccordion
