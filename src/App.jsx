@@ -425,7 +425,7 @@ function downloadPrintableHtml(filename, title, htmlBody) {
 }
 
 const TIERS = [
-  { key: "low", label: "מנעד בנוי", short: "בנוי" },
+  { key: "low", label: "מנעד בינוני", short: "בינוני" },
   { key: "mid", label: "מנעד גבוה", short: "גבוה" },
   { key: "high", label: "מנעד פרימיום", short: "פרימיום" },
 ];
@@ -2132,7 +2132,7 @@ function SummaryPanel({ categories, quantities, categoryTiers, use2026, floorAcc
 const ONBOARD_KEY = "shipuz_onboarded_v1";
 const ONBOARD_STEPS = [
   { icon: "📐", title: "מזינים כמויות", text: "בכל קטגוריה מזינים כמה צריך (מ\"ר, יחידות). רק פריטים שרלוונטיים לכם, והשאר נשאר על אפס." },
-  { icon: "🎚️", title: "בוחרים רמת גימור", text: "לכל פריט אפשר לבחור מנעד מחיר: בנוי, גבוה או פרימיום. הסכום הכולל מתעדכן מיד בסרגל התחתון." },
+  { icon: "🎚️", title: "בוחרים רמת גימור", text: "לכל פריט אפשר לבחור מנעד מחיר: בינוני, גבוה או פרימיום. הסכום הכולל מתעדכן מיד בסרגל התחתון." },
   { icon: "📄", title: "שומרים ומדברים עם מעצבת", text: "בסיכום אפשר להוריד את האומדן ל-PDF, ובכל שלב אפשר לבקש שיחת ייעוץ ראשונית ללא עלות." },
 ];
 
@@ -2316,7 +2316,7 @@ function Dashboard({
       `כולל מע"מ (17%): ₪${fmt(blendedWithVat)}`,
       ``,
       `להשוואה — אם כל הקטגוריות היו באותה רמת גימור:`,
-      `הכל בנוי: ₪${fmt(uniformTotals.low)} · הכל גבוה: ₪${fmt(uniformTotals.mid)} · הכל פרימיום: ₪${fmt(uniformTotals.high)}`,
+      `הכל בינוני: ₪${fmt(uniformTotals.low)} · הכל גבוה: ₪${fmt(uniformTotals.mid)} · הכל פרימיום: ₪${fmt(uniformTotals.high)}`,
       ``,
       `אומדן בלבד — אינו מהווה הצעת מחיר או התחייבות כספית. שמרית אוחיון תכנון ועיצוב פנים.`
     );
@@ -4645,7 +4645,7 @@ function Estimator({ user, onLogout }) {
                 </p>
                 {[
                   ["1", "בחרו קטגוריה", "למשל ריצופים, מטבח או חשמל"],
-                  ["2", "מלאו כמויות ורמת גימור", "בנוי, גבוה או פרימיום"],
+                  ["2", "מלאו כמויות ורמת גימור", "בינוני, גבוה או פרימיום"],
                   ["3", "קבלו סכום", "הסכום מתעדכן למעלה בזמן אמת"],
                 ].map(([n, t, d]) => (
                   <div key={n} className="flex items-center gap-3 mb-2.5 last:mb-0">
