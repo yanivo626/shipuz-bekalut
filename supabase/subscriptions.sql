@@ -1,0 +1,59 @@
+-- === מנויים: חינמי / פרימיום ===
+-- להריץ ב-Supabase → SQL Editor (פעם אחת).
+
+create table if not exists public.subscriptions (
+  user_id uuid primary key references auth.users(id) on delete cascade,
+  plan text not null default 'free' check (plan in ('free','premium','pro')),
+  status text not null default 'active' check (status in ('active','canceled','past_due')),
+  expires_at timestamptz,
+  updated_at timestamptz not null default now()
+);
+
+alter table public.subscriptions enable row level security;
+
+-- משתמש יכול רק לקרוא את המנוי של עצמו. אין הרשאת כתיבה מהאפליקציה:
+-- שדרוג נעשה ידנית (ראו למטה) ובהמשך על ידי webhook של הסליקה.
+drop policy if exists "users read own subscription" on public.subscriptions;
+create policy "users read own subscription"
+  on public.subscriptions for select
+  using (auth.uid() = user_id);
+
+-- פונקציית עזר: האם המשתמש בפרימיום פעיל?
+create or replace function public.is_premium(uid uuid)
+returns boolean
+language sql
+stable
+security definer
+set search_path = public
+as $$
+  select exists (
+    select 1 from public.subscriptions s
+    where s.user_id = uid
+      and s.plan in ('premium','pro')
+      and s.status = 'active'
+      and (s.expires_at is null or s.expires_at > now())
+  );
+$$;
+
+-- אכיפה בצד השרת: משתמש חינמי יכול ליצור פרויקט אחד בלבד.
+drop policy if exists "users can insert their own projects" on public.projects;
+create policy "users can insert their own projects"
+  on public.projects for insert
+  with check (
+    auth.uid() = user_id
+    and (
+      public.is_premium(auth.uid())
+      or (select count(*) from public.projects p where p.user_id = auth.uid()) < 1
+    )
+  );
+
+-- === שדרוג ידני של לקוח לפרימיום (להחליף את המייל, חודש קדימה) ===
+-- insert into public.subscriptions (user_id, plan, status, expires_at)
+-- select id, 'premium', 'active', now() + interval '1 month'
+-- from auth.users where email = 'customer@example.com'
+-- on conflict (user_id) do update
+--   set plan = 'premium', status = 'active',
+--       expires_at = excluded.expires_at, updated_at = now();
+--
+-- === החזרה לחינמי ===
+-- update public.subscriptions set plan = 'free' where user_id = (select id from auth.users where email = 'customer@example.com');

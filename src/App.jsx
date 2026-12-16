@@ -1,7 +1,7 @@
-import React, { useState, useMemo, useEffect, useRef, useId } from "react";
+import React, { useState, useMemo, useEffect, useRef, useId, createContext, useContext } from "react";
 import { supabase } from "./supabaseClient";
 import { DATA } from "./data.js";
-import { LegalModal, LegalLinks, AccessibilityModal } from "./legal.jsx";
+import { LegalModal, LegalLinks, AccessibilityModal, LEGAL_CONTACT_EMAIL } from "./legal.jsx";
 import LeadsDashboard from "./LeadsDashboard.jsx";
 
 // Optional: URL of the small backend server that connects this app to
@@ -574,6 +574,7 @@ const HeroTotal = React.forwardRef(function HeroTotal({ total, chosen, count, ti
 
 function AccountPanel({ projectTitle, onReset, onProjects, onLogout, onConsult }) {
   const [dark, toggleTheme] = useTheme();
+  const { premium, openUpgrade } = usePlan();
   const [a11yOpen, setA11yOpen] = useState(false);
   const [legal, setLegal] = useState(null);
   const row = "w-full flex items-center justify-between px-4 min-h-[56px] text-start text-base font-semibold";
@@ -604,6 +605,16 @@ function AccountPanel({ projectTitle, onReset, onProjects, onLogout, onConsult }
             />
           </button>
         </div>
+        <button
+          type="button"
+          className={`${row} ${FOCUS_RING}`}
+          style={rowStyle}
+          onClick={() => !premium && openUpgrade("general")}
+          disabled={premium}
+        >
+          <span>{premium ? "המנוי שלי: פרימיום ✨" : "המנוי שלי: חינמי · שדרוג לפרימיום"}</span>
+          <span aria-hidden="true">{premium ? "✓" : "←"}</span>
+        </button>
         <button type="button" className={`${row} ${FOCUS_RING}`} style={rowStyle} onClick={() => setA11yOpen(true)}>
           <span>הגדרות נגישות</span>
           <span aria-hidden="true">♿</span>
@@ -2037,6 +2048,7 @@ function SummaryPanel({ categories, quantities, categoryTiers, use2026, floorAcc
     });
   });
 
+  const { premium: isPremiumPlan } = usePlan();
   const exportEstimatePdf = () => {
     const total = chosen.reduce((sum, it) => sum + it.q * it[it.tier] * it.mult, 0);
     const byCat = {};
@@ -2046,7 +2058,11 @@ function SummaryPanel({ categories, quantities, categoryTiers, use2026, floorAcc
       const sub = list.reduce((a, it) => a + it.q * it[it.tier] * it.mult, 0);
       return `<h2>${esc(cat)} — ₪${fmt(sub)}</h2><table><thead><tr><th>פריט</th><th>כמות</th><th>רמת גימור</th><th>עלות</th></tr></thead><tbody>${list.map((it) => `<tr><td>${esc(it.name)}</td><td>${it.q} ${it.unit === "lump" ? "" : esc(it.unit)}</td><td>${TIERS.find((t) => t.key === it.tier).short}</td><td>₪${fmt(it.q * it[it.tier] * it.mult)}</td></tr>`).join("")}</tbody></table>`;
     }).join("");
+    const watermark = isPremiumPlan
+      ? ""
+      : `<div style="position:fixed;top:40%;right:0;left:0;text-align:center;font-size:64px;font-weight:800;color:rgba(0,0,0,0.06);transform:rotate(-24deg);pointer-events:none">שיפוץ בקלות · גרסה חינמית</div>`;
     const html = `
+      ${watermark}
       <h1>סיכום אומדן שיפוץ — ${esc(DATA.studio.name)}</h1>
       <p>${new Date().toLocaleDateString("he-IL")} · ${use2026 ? "מחירי 2026" : "מחירי בסיס 2024"}</p>
       ${body}
@@ -3336,7 +3352,12 @@ function ProcurementTracker({ roomType, categories, quantities, categoryTiers, u
   const [manualCopyText, setManualCopyText] = useState(null);
   const [exportMenuOpen, setExportMenuOpen] = useState(false);
 
+  const { premium, openUpgrade } = usePlan();
   const addItem = () => {
+    if (!premium && items.length >= FREE_LIMITS.procurementItems) {
+      openUpgrade("procurement");
+      return;
+    }
     setItems((prev) => [
       ...prev,
       { id: `p${Date.now()}${Math.random().toString(36).slice(2, 6)}`, name: "", category: "", quotes: [] },
@@ -4154,8 +4175,110 @@ function GuideTab({ roomType, blendedTotal, onOpenLead }) {
   );
 }
 
-function Estimator({ user, onLogout }) {
+// ---- Plans (free / premium) ----
+const FREE_LIMITS = { projects: 1, procurementItems: 3 };
+const PlanContext = createContext({ premium: false, openUpgrade: () => {} });
+const usePlan = () => useContext(PlanContext);
+
+async function fetchSubscription(userId) {
+  try {
+    const { data, error } = await supabase
+      .from("subscriptions")
+      .select("plan,status,expires_at")
+      .eq("user_id", userId)
+      .maybeSingle();
+    if (error || !data) return { plan: "free" };
+    const active = data.status === "active" && (!data.expires_at || new Date(data.expires_at) > new Date());
+    return { plan: active && data.plan !== "free" ? data.plan : "free", expiresAt: data.expires_at };
+  } catch {
+    return { plan: "free" };
+  }
+}
+
+const UPGRADE_COPY = {
+  projects: "בחשבון החינמי אפשר לנהל פרויקט אחד. בפרימיום אפשר לנהל כמה פרויקטים במקביל.",
+  procurement: `בחשבון החינמי אפשר לעקוב אחרי ${FREE_LIMITS.procurementItems} פריטי רכש. בפרימיום אין הגבלה.`,
+  general: "פרימיום פותח את כל היכולות של האפליקציה.",
+};
+
+function UpgradeModal({ reason, userEmail, onClose }) {
+  const mail = `mailto:${LEGAL_CONTACT_EMAIL}?subject=${encodeURIComponent("בקשת שדרוג לפרימיום – שיפוץ בקלות")}&body=${encodeURIComponent(`היי, אשמח לשדרג לפרימיום.\nהמייל שלי באפליקציה: ${userEmail || ""}`)}`;
+  return (
+    <div
+      dir="rtl"
+      lang="he"
+      role="dialog"
+      aria-modal="true"
+      aria-label="שדרוג לפרימיום"
+      className="fixed inset-0 z-50 flex items-end sm:items-center justify-center"
+      style={{ background: "rgba(0,0,0,0.5)" }}
+      onClick={onClose}
+    >
+      <div
+        className="w-full sm:max-w-md max-h-[92vh] overflow-y-auto rounded-t-3xl sm:rounded-3xl p-6"
+        style={{ background: C.card, border: `1px solid ${C.border}` }}
+        onClick={(e) => e.stopPropagation()}
+      >
+        <div className="flex items-start justify-between gap-3 mb-2">
+          <h2 className="text-xl font-extrabold" style={{ color: C.text, fontFamily: "Heebo, sans-serif" }}>✨ שדרוג לפרימיום</h2>
+          <button type="button" onClick={onClose} aria-label="סגירה" className="w-11 h-11 -mt-2 -ml-2 flex items-center justify-center rounded-lg text-2xl" style={{ color: C.textMuted }}>×</button>
+        </div>
+        <p className="text-sm mb-4" style={{ color: C.textMuted, fontFamily: "Assistant, sans-serif" }}>{UPGRADE_COPY[reason] || UPGRADE_COPY.general}</p>
+        <ul className="mb-5 space-y-2.5">
+          {[
+            "כמה פרויקטים במקביל",
+            "מעקב רכש ללא הגבלה: הצעות מחיר, תשלומים ומשלוחים",
+            "קובץ סיכום נקי, בלי סימן מים",
+            "אחסון מסמכים, קבלות ותמונות מורחב",
+          ].map((t) => (
+            <li key={t} className="flex gap-2.5 text-sm" style={{ color: C.text, fontFamily: "Assistant, sans-serif" }}>
+              <span aria-hidden="true" style={{ color: C.good }}>✓</span>{t}
+            </li>
+          ))}
+        </ul>
+        <a
+          href={mail}
+          className="block w-full text-center min-h-[52px] py-3.5 rounded-xl text-base font-extrabold"
+          style={{ background: C.accent, color: C.cardAlt, fontFamily: "Heebo, sans-serif", textDecoration: "none" }}
+        >
+          אני רוצה פרימיום
+        </a>
+        <p className="text-[13px] mt-2 text-center" style={{ color: C.textFaint, fontFamily: "Assistant, sans-serif" }}>
+          השדרוג מופעל ידנית על ידי הסטודיו, וחוזרים אליך בהקדם.
+        </p>
+        <button type="button" onClick={onClose} className="w-full mt-3 min-h-[48px] rounded-xl text-sm font-bold" style={{ background: C.chip, color: C.text, fontFamily: "Heebo, sans-serif" }}>
+          לא עכשיו
+        </button>
+      </div>
+    </div>
+  );
+}
+
+function Estimator(props) {
+  const [sub, setSub] = useState({ plan: "free" });
+  const [upgrade, setUpgrade] = useState(null);
+  useEffect(() => {
+    let alive = true;
+    fetchSubscription(props.user.id).then((r) => alive && setSub(r));
+    return () => { alive = false; };
+  }, [props.user.id]);
+  const value = {
+    premium: sub.plan !== "free",
+    plan: sub.plan,
+    expiresAt: sub.expiresAt,
+    openUpgrade: (reason) => setUpgrade(reason || "general"),
+  };
+  return (
+    <PlanContext.Provider value={value}>
+      <EstimatorInner {...props} />
+      {upgrade && <UpgradeModal reason={upgrade} userEmail={props.user.email} onClose={() => setUpgrade(null)} />}
+    </PlanContext.Provider>
+  );
+}
+
+function EstimatorInner({ user, onLogout }) {
   useInjectedFont();
+  const { premium, openUpgrade } = usePlan();
   const [stage, setStage] = useState("select"); // select | disclaimer | app
   const [roomType, setRoomType] = useState(null);
   const [projects, setProjects] = useState([]);
@@ -4379,6 +4502,10 @@ function Estimator({ user, onLogout }) {
           setStage(proj.disclaimerAccepted ? "app" : "disclaimer");
         }}
         onCreateProject={async (clientName, roomType) => {
+          if (!premium && projects.length >= FREE_LIMITS.projects) {
+            openUpgrade("projects");
+            return;
+          }
           const created = await createProjectRow(user.id, clientName, roomType);
           if (!created) {
             setConfirmDialog({
