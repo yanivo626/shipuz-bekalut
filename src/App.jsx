@@ -4761,6 +4761,19 @@ function AuthScreen() {
     setResetSent(false);
   };
 
+  const handleGoogle = async () => {
+    setError(null);
+    setBusy(true);
+    const { error: err } = await supabase.auth.signInWithOAuth({
+      provider: "google",
+      options: { redirectTo: window.location.origin },
+    });
+    if (err) {
+      setError(err.message || "ההתחברות עם Google נכשלה, נסי שוב.");
+      setBusy(false);
+    }
+  };
+
   const handleSubmit = async (e) => {
     e.preventDefault();
     setError(null);
@@ -4859,6 +4872,34 @@ function AuthScreen() {
             </button>
           ))}
         </div>
+        )}
+
+        {mode !== "forgot" && (
+          <div className="mb-4">
+            <button
+              type="button"
+              disabled={busy}
+              onClick={handleGoogle}
+              className={`w-full py-3 min-h-[48px] rounded-xl text-sm font-bold flex items-center justify-center gap-3 ${FOCUS_RING}`}
+              style={{ background: "#fff", color: "#3c4043", border: "1px solid #dadce0", fontFamily: "Heebo, sans-serif" }}
+            >
+              <svg width="20" height="20" viewBox="0 0 48 48" aria-hidden="true">
+                <path fill="#EA4335" d="M24 9.5c3.5 0 6.6 1.2 9.1 3.6l6.8-6.8C35.8 2.4 30.3 0 24 0 14.6 0 6.5 5.4 2.6 13.2l7.9 6.1C12.4 13.6 17.7 9.5 24 9.5z"/>
+                <path fill="#4285F4" d="M46.5 24.5c0-1.6-.1-3.1-.4-4.5H24v9h12.7c-.6 3-2.2 5.5-4.7 7.2l7.6 5.9c4.4-4.1 6.9-10.1 6.9-17.6z"/>
+                <path fill="#FBBC05" d="M10.5 28.7A14.5 14.5 0 0 1 9.5 24c0-1.6.3-3.2.8-4.7l-7.9-6.1A24 24 0 0 0 0 24c0 3.9.9 7.5 2.6 10.8l7.9-6.1z"/>
+                <path fill="#34A853" d="M24 48c6.5 0 11.9-2.1 15.9-5.8l-7.6-5.9c-2.1 1.4-4.8 2.3-8.3 2.3-6.3 0-11.6-4.1-13.5-9.8l-7.9 6.1C6.5 42.6 14.6 48 24 48z"/>
+              </svg>
+              המשך עם Google
+            </button>
+            <p className="text-[13px] mt-2 text-center" style={{ color: C.textFaint, fontFamily: "Assistant, sans-serif" }}>
+              בהתחברות עם Google את/ה מאשר/ת את תנאי השימוש ומדיניות הפרטיות.
+            </p>
+            <div className="flex items-center gap-3 mt-4" aria-hidden="true">
+              <span className="flex-1 h-px" style={{ background: C.border }} />
+              <span className="text-xs" style={{ color: C.textFaint }}>או</span>
+              <span className="flex-1 h-px" style={{ background: C.border }} />
+            </div>
+          </div>
         )}
 
         <p className="text-xs mb-4 text-center" style={{ color: C.textMuted, fontFamily: "Assistant, sans-serif" }}>
