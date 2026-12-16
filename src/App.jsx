@@ -452,6 +452,7 @@ function useTheme() {
 }
 
 const TAB_ICONS = {
+  home: "M3 11l9-8 9 8M5 10v10h5v-6h4v6h5V10",
   estimate: "M6 3h12v18l-3-2-3 2-3-2-3 2zM9 8h6M9 12h6",
   procurement: "M4 7h16l-1.5 12a2 2 0 0 1-2 1.8H7.5a2 2 0 0 1-2-1.8zM9 7a3 3 0 0 1 6 0",
   guide: "M4 5a2 2 0 0 1 2-2h13v16H6a2 2 0 0 0-2 2zM4 19V5M9 7h6",
@@ -461,6 +462,7 @@ const TAB_ICONS = {
 // Bottom tab bar (mobile-first). Replaces the old top segmented control.
 function BottomTabs({ active, onChange, hidden }) {
   const tabs = [
+    { key: "home", label: "בית" },
     { key: "estimate", label: "אומדן" },
     { key: "procurement", label: "רכש" },
     { key: "guide", label: "מדריך" },
@@ -4166,7 +4168,7 @@ function Estimator({ user, onLogout }) {
   const [showSummary, setShowSummary] = useState(false);
   const [search, setSearch] = useState("");
   const [use2026, setUse2026] = useState(true);
-  const [activeView, setActiveView] = useState("estimate"); // "estimate" | "procurement"
+  const [activeView, setActiveView] = useState("home"); // "home" | "estimate" | "procurement" | "guide" | "account"
   const [inputFocused, setInputFocused] = useState(false);
   const [heroVisible, setHeroVisible] = useState(true);
   const heroNode = useRef(null);
@@ -4576,6 +4578,49 @@ function Estimator({ user, onLogout }) {
       </header>
 
       <main className="px-4 pt-3">
+        {activeView === "home" && (
+          <div>
+            <p className="text-sm" style={{ color: C.textMuted, fontFamily: "Assistant, sans-serif" }}>
+              ברוכים הבאים 👋
+            </p>
+            <h2 className="text-2xl font-extrabold mb-4" style={{ color: C.text, fontFamily: "Heebo, sans-serif" }}>
+              {activeProject ? `שלום, ${activeProject.clientName}` : "שיפוץ בקלות"}
+            </h2>
+            <HeroTotal total={blendedTotal} chosen={chosenCount} count={totalCount} title={meta.title} use2026={use2026} />
+            <button
+              type="button"
+              onClick={() => { setActiveView("estimate"); window.scrollTo({ top: 0 }); }}
+              className={`w-full mb-4 py-3.5 min-h-[52px] rounded-xl text-base font-extrabold ${FOCUS_RING}`}
+              style={{ background: C.accent, color: C.cardAlt, fontFamily: "Heebo, sans-serif" }}
+            >
+              {chosenCount === 0 ? "התחל כאן · בניית האומדן ←" : "המשך לאומדן ←"}
+            </button>
+            <div className="grid grid-cols-2 gap-3 mb-4">
+              {[
+                ["estimate", "🧮", "אומדן", "קטגוריות וכמויות"],
+                ["procurement", "🛒", "מעקב רכש", "הצעות מחיר ותשלומים"],
+                ["guide", "📖", "מדריך", "טיפים, צ'ק-ליסטים ומילון"],
+                ["consult", "💬", "ייעוץ חינם", "שיחה עם שמרית"],
+              ].map(([key, icon, title, desc]) => (
+                <button
+                  key={key}
+                  type="button"
+                  onClick={() => {
+                    if (key === "consult") setShowLead(true);
+                    else { if (key === "estimate") setOpenCategory(null); setActiveView(key); window.scrollTo({ top: 0 }); }
+                  }}
+                  className={`rounded-2xl p-4 text-right flex flex-col items-start active:scale-[0.98] transition-transform ${FOCUS_RING}`}
+                  style={{ background: C.card, border: `1px solid ${C.borderSoft}` }}
+                >
+                  <span aria-hidden="true" className="w-11 h-11 rounded-2xl flex items-center justify-center text-2xl mb-2" style={{ background: C.accentSoft }}>{icon}</span>
+                  <span className="block text-base font-bold" style={{ color: C.text, fontFamily: "Heebo, sans-serif" }}>{title}</span>
+                  <span className="block text-[14px]" style={{ color: C.textFaint, fontFamily: "Assistant, sans-serif" }}>{desc}</span>
+                </button>
+              ))}
+            </div>
+            <StudioIntroCard />
+          </div>
+        )}
         {activeView === "account" && (
           <AccountPanel
             projectTitle={`${activeProject ? activeProject.clientName + " · " : ""}${meta.title}`}
