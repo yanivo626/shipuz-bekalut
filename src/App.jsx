@@ -1,7 +1,7 @@
 import React, { useState, useMemo, useEffect, useRef, useId } from "react";
 import { supabase } from "./supabaseClient";
 import { DATA } from "./data.js";
-import { LegalModal, LegalLinks } from "./legal.jsx";
+import { LegalModal, LegalLinks, AccessibilityModal } from "./legal.jsx";
 import LeadsDashboard from "./LeadsDashboard.jsx";
 
 // Optional: URL of the small backend server that connects this app to
@@ -572,6 +572,8 @@ const HeroTotal = React.forwardRef(function HeroTotal({ total, chosen, count, ti
 
 function AccountPanel({ projectTitle, onReset, onProjects, onLogout, onConsult }) {
   const [dark, toggleTheme] = useTheme();
+  const [a11yOpen, setA11yOpen] = useState(false);
+  const [legal, setLegal] = useState(null);
   const row = "w-full flex items-center justify-between px-4 min-h-[56px] text-start text-base font-semibold";
   const rowStyle = { borderBottom: `1px solid ${C.borderSoft}`, color: C.text, fontFamily: "Heebo, sans-serif" };
   return (
@@ -600,6 +602,21 @@ function AccountPanel({ projectTitle, onReset, onProjects, onLogout, onConsult }
             />
           </button>
         </div>
+        <button type="button" className={`${row} ${FOCUS_RING}`} style={rowStyle} onClick={() => setA11yOpen(true)}>
+          <span>הגדרות נגישות</span>
+          <span aria-hidden="true">♿</span>
+        </button>
+        <button type="button" className={`${row} ${FOCUS_RING}`} style={rowStyle} onClick={() => setLegal("privacy")}>
+          <span>מדיניות פרטיות</span>
+          <span aria-hidden="true">🔒</span>
+        </button>
+        <button type="button" className={`${row} ${FOCUS_RING}`} style={rowStyle} onClick={() => setLegal("terms")}>
+          <span>תנאי שימוש</span>
+          <span aria-hidden="true">📄</span>
+        </button>
+        <button type="button" className={`${row} ${FOCUS_RING}`} style={rowStyle} onClick={() => setLegal("accessibility")}>
+          <span>הצהרת נגישות</span>
+        </button>
         <button type="button" className={`${row} ${FOCUS_RING}`} style={rowStyle} onClick={onConsult}>
           <span>שיחת ייעוץ ללא עלות עם שמרית</span>
           <span aria-hidden="true">💬</span>
@@ -614,6 +631,8 @@ function AccountPanel({ projectTitle, onReset, onProjects, onLogout, onConsult }
           <span>יציאה מהחשבון</span>
         </button>
       </div>
+      {a11yOpen && <AccessibilityModal C={C} onClose={() => setA11yOpen(false)} onOpenStatement={() => { setA11yOpen(false); setLegal("accessibility"); }} />}
+      {legal && <LegalModal kind={legal} onClose={() => setLegal(null)} C={C} />}
     </div>
   );
 }
@@ -768,8 +787,8 @@ async function createProjectRow(userId, clientName, roomType) {
 }
 async function deleteProjectRow(projectId) {
   try {
-    await supabase.from("projects").delete().eq("id", projectId);
-    return true;
+    const { error } = await supabase.from("projects").delete().eq("id", projectId);
+    return !error;
   } catch {
     return false;
   }
@@ -4346,6 +4365,7 @@ function Estimator({ user, onLogout }) {
 
   if (stage === "select") {
     return (
+      <>
       <ProjectListScreen
         projects={projects}
         onOpenProject={(id) => {
@@ -4374,8 +4394,13 @@ function Estimator({ user, onLogout }) {
         onDeleteProject={(id, clientName) => {
           setConfirmDialog({
             message: `למחוק את הפרויקט של "${clientName}"? כל הכמויות, נתוני הרכש, הצ'ק-ליסטים והמסמכים שלו יימחקו לצמיתות.`,
+            confirmLabel: "מחיקה",
             onConfirm: async () => {
-              await deleteProjectRow(id);
+              const ok = await deleteProjectRow(id);
+              if (!ok) {
+                setConfirmDialog({ message: "המחיקה נכשלה. בדקי חיבור לאינטרנט ונסי שוב.", confirmLabel: "אישור", onConfirm: () => setConfirmDialog(null) });
+                return;
+              }
               setProjects((prev) => prev.filter((p) => p.id !== id));
               if (activeProjectId === id) {
                 setActiveProjectId(null);
@@ -4386,6 +4411,15 @@ function Estimator({ user, onLogout }) {
           });
         }}
       />
+      {confirmDialog && (
+        <ConfirmModal
+          message={confirmDialog.message}
+          confirmLabel={confirmDialog.confirmLabel || "אישור"}
+          onConfirm={confirmDialog.onConfirm}
+          onCancel={() => setConfirmDialog(null)}
+        />
+      )}
+      </>
     );
   }
 
@@ -4850,7 +4884,7 @@ function Estimator({ user, onLogout }) {
       {confirmDialog && (
         <ConfirmModal
           message={confirmDialog.message}
-          confirmLabel="איפוס"
+          confirmLabel={confirmDialog.confirmLabel || "איפוס"}
           onConfirm={confirmDialog.onConfirm}
           onCancel={() => setConfirmDialog(null)}
         />
