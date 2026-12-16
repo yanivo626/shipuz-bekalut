@@ -3,46 +3,70 @@
 @tailwind utilities;
 
 :root {
-  --c-bg: #FFF7F0;
+  --c-bg: #FBFAF8;
   --c-card: #FFFFFF;
-  --c-card-alt: #FFFDFA;
-  --c-border: #E6D3C0;
-  --c-border-soft: #F0E2D5;
-  --c-text: #2B1E17;
-  --c-text-muted: #5A4A40;
-  --c-text-faint: #6A5A50;
-  --c-accent: #D44A1B;
-  --c-accent-text: #B8401A;
-  --c-accent-soft: #FFEFE3;
-  --c-chip: #FBEADD;
+  --c-card-alt: #FFFFFF;
+  --c-border: #E7E2D9;
+  --c-border-soft: #F0ECE4;
+  --c-text: #1F2421;
+  --c-text-muted: #4B534E;
+  --c-text-faint: #667069;
+  --c-accent: #2F6F5E;
+  --c-accent-text: #25594B;
+  --c-accent-soft: #E6F0EC;
+  --c-chip: #EFE9DE;
   --c-danger: #B3361A;
   --c-good: #2F7A4A;
-  --c-accent-grad-a: #F26B3A;
-  --c-accent-grad-b: #D44A1B;
+  --c-accent-grad-a: #3C8671;
+  --c-accent-grad-b: #25594B;
   --c-on-accent: #FFFFFF;
   --tabbar-h: calc(68px + env(safe-area-inset-bottom));
   color-scheme: light;
 }
 
-[data-theme="dark"] {
-  --c-bg: #16110E;
-  --c-card: #221B16;
-  --c-card-alt: #1A130F;
-  --c-border: #3A2F27;
-  --c-border-soft: #2D241D;
-  --c-text: #F7EEE6;
-  --c-text-muted: #CDBBAE;
-  --c-text-faint: #BBA99C;
-  --c-accent: #FF7A4A;
-  --c-accent-text: #FF9A72;
-  --c-accent-soft: #33261D;
-  --c-chip: #2D241D;
+:root[data-theme="dark"] {
+  --c-bg: #121614;
+  --c-card: #1B211E;
+  --c-card-alt: #161B19;
+  --c-border: #2C3430;
+  --c-border-soft: #232A27;
+  --c-text: #EEF2EF;
+  --c-text-muted: #BFC9C3;
+  --c-text-faint: #A3AEA8;
+  --c-accent: #5FB59E;
+  --c-accent-text: #7CCBB5;
+  --c-accent-soft: #1F2D28;
+  --c-chip: #232A27;
   --c-danger: #FF8A6B;
   --c-good: #6FD39A;
-  --c-accent-grad-a: #FF9061;
-  --c-accent-grad-b: #F2602F;
-  --c-on-accent: #1A0F0A;
+  --c-accent-grad-a: #5FB59E;
+  --c-accent-grad-b: #3E8F79;
+  --c-on-accent: #0C1411;
   color-scheme: dark;
+}
+
+/* Follow the phone's dark mode unless the user chose a theme by hand. */
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --c-bg: #121614;
+    --c-card: #1B211E;
+    --c-card-alt: #161B19;
+    --c-border: #2C3430;
+    --c-border-soft: #232A27;
+    --c-text: #EEF2EF;
+    --c-text-muted: #BFC9C3;
+    --c-text-faint: #A3AEA8;
+    --c-accent: #5FB59E;
+    --c-accent-text: #7CCBB5;
+    --c-accent-soft: #1F2D28;
+    --c-chip: #232A27;
+    --c-danger: #FF8A6B;
+    --c-good: #6FD39A;
+    --c-accent-grad-a: #5FB59E;
+    --c-accent-grad-b: #3E8F79;
+    --c-on-accent: #0C1411;
+    color-scheme: dark;
+  }
 }
 
 body {

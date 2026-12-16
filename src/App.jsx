@@ -436,12 +436,16 @@ const FOCUS_RING =
 // Light / dark switch. The choice is remembered per browser; index.html applies
 // it before first paint so there is no flash of the wrong theme.
 function useTheme() {
-  const [dark, setDark] = useState(() => document.documentElement.getAttribute("data-theme") === "dark");
+  const effective = () => {
+    const a = document.documentElement.getAttribute("data-theme");
+    if (a) return a === "dark";
+    return !!(window.matchMedia && window.matchMedia("(prefers-color-scheme: dark)").matches);
+  };
+  const [dark, setDark] = useState(effective);
   const toggle = () => {
     const next = !dark;
     setDark(next);
-    if (next) document.documentElement.setAttribute("data-theme", "dark");
-    else document.documentElement.removeAttribute("data-theme");
+    document.documentElement.setAttribute("data-theme", next ? "dark" : "light");
     try { localStorage.setItem("shipuz_theme", next ? "dark" : "light"); } catch { /* ignore */ }
   };
   return [dark, toggle];
@@ -543,7 +547,7 @@ const HeroTotal = React.forwardRef(function HeroTotal({ total, chosen, count, ti
         color: "var(--c-on-accent)",
         borderRadius: 28,
         padding: "20px 22px",
-        boxShadow: "0 14px 30px rgba(212,74,27,0.28)",
+        boxShadow: "0 12px 28px rgba(47,111,94,0.22)",
       }}
     >
       <span aria-hidden="true" style={{ position: "absolute", width: 180, height: 180, borderRadius: "50%", background: "rgba(255,255,255,0.14)", top: -70, insetInlineEnd: -50 }} />
@@ -560,7 +564,7 @@ const HeroTotal = React.forwardRef(function HeroTotal({ total, chosen, count, ti
         <div style={{ width: `${pct}%`, height: "100%", borderRadius: 6, background: "var(--c-on-accent)", transition: "width 0.6s ease" }} />
       </div>
       <p className="text-xs font-semibold relative mt-1.5" style={{ fontFamily: "Assistant, sans-serif" }}>
-        {chosen} מתוך {count} פריטים נבחרו
+        התקדמות {pct}% · {chosen} מתוך {count} פריטים
       </p>
     </section>
   );
@@ -1695,7 +1699,7 @@ function ItemRow({ item, qty, onChange, activeTier, isOverride = false, onTierCh
               style={{
                 background: selected ? C.accent : C.accentSoft,
                 border: "1px solid transparent",
-                boxShadow: selected ? "0 4px 12px rgba(212,74,27,0.25)" : "none",
+                boxShadow: "none",
               }}
             >
               <p className="text-[14px]" style={{ color: selected ? C.cardAlt : C.textFaint, fontFamily: "Assistant, sans-serif" }}>
@@ -1720,6 +1724,20 @@ function ItemRow({ item, qty, onChange, activeTier, isOverride = false, onTierCh
   );
 }
 
+// Emoji per category, matched by keyword so new categories still get one.
+const CATEGORY_ICONS = [
+  ["סנטיר", "🚿"], ["מודד", "📐"], ["קבלן", "🏗️"], ["אלומינ", "🪟"], ["אלומני", "🪟"], ["דלת", "🚪"], ["סנטרי", "🚿"],
+  ["ריצוף", "🧱"], ["חיפוי", "🧱"], ["מיזוג", "❄️"], ["תאורה", "💡"], ["מעקות", "🪜"],
+  ["מפלס", "🪜"], ["מטבח", "🍳"], ["חשמל חכם", "📱"], ["מוצרי חשמל", "🔌"], ["אבטחה", "🔒"],
+  ["דקורציה", "🖼️"], ["נגרות", "🪚"], ["שיש", "🪨"], ["זכוכית", "🪞"], ["ריהוט", "🛋️"],
+  ["וילון", "🪟"], ["אביזרים", "✨"], ["מרפסת", "🌿"], ["פרגולה", "⛱️"], ["נקיון", "🧽"],
+  ["היתר", "📄"], ["מים", "💧"], ["חשמל", "⚡"],
+];
+function catIcon(name) {
+  const hit = CATEGORY_ICONS.find(([k]) => name.includes(k));
+  return hit ? hit[1] : "🔧";
+}
+
 function CategoryAccordion({
   category,
   quantities,
@@ -1737,6 +1755,7 @@ function CategoryAccordion({
   floorAccess,
   itemTiers = {},
   onItemTierChange,
+  mode = "accordion", // "accordion" | "card" | "screen"
 }) {
   const panelId = useId();
   const mult = catMult(category.name, use2026) * floorAccessMult(category.name, floorAccess);
@@ -1765,11 +1784,52 @@ function CategoryAccordion({
   const displayedTotal = useActual ? actualTotal : estimateTotal;
   const overrideCount = category.items.filter((it) => itemTiers[it.id]).length;
 
+  if (mode === "card") {
+    return (
+      <button
+        type="button"
+        onClick={onToggle}
+        className={`w-full flex items-center gap-3 rounded-2xl px-4 py-4 mb-3 text-right active:scale-[0.99] transition-transform ${FOCUS_RING}`}
+        style={{ background: C.card, border: `1px solid ${C.borderSoft}` }}
+      >
+        <span
+          aria-hidden="true"
+          className="w-12 h-12 shrink-0 rounded-2xl flex items-center justify-center text-2xl"
+          style={{ background: C.accentSoft }}
+        >
+          {catIcon(category.name)}
+        </span>
+        <span className="min-w-0 flex-1">
+          <span className="block font-bold text-base truncate" style={{ color: C.text, fontFamily: "Heebo, sans-serif" }}>
+            {category.name}
+          </span>
+          <span className="block text-[14px]" style={{ color: C.textFaint, fontFamily: "Assistant, sans-serif" }}>
+            {useActual
+              ? "לפי הצעת מחיר שנבחרה"
+              : chosenCount > 0
+              ? `${chosenCount} פריטים נבחרו · ${tierLabel}`
+              : `${category.items.length} פריטים · עוד לא נבחר`}
+          </span>
+        </span>
+        <span className="shrink-0 text-left">
+          <span
+            className="block font-extrabold text-base"
+            style={{ color: displayedTotal > 0 ? C.accentText : C.textFaint, fontFamily: "Heebo, sans-serif" }}
+          >
+            ₪{fmt(displayedTotal)}
+          </span>
+        </span>
+        <span aria-hidden="true" style={{ color: C.textFaint }}>‹</span>
+      </button>
+    );
+  }
+
   return (
     <div
-      className="rounded-2xl overflow-hidden mb-3"
-      style={{ background: C.card, border: `1px solid ${C.borderSoft}` }}
+      className={mode === "screen" ? "" : "rounded-2xl overflow-hidden mb-3"}
+      style={mode === "screen" ? undefined : { background: C.card, border: `1px solid ${C.borderSoft}` }}
     >
+      {mode !== "screen" && (
       <button
         onClick={onToggle}
         aria-expanded={isOpen}
@@ -1836,8 +1896,9 @@ function CategoryAccordion({
           ₪{fmt(displayedTotal)}
         </span>
       </button>
+      )}
       {isOpen && (
-        <div id={panelId} className="px-4 pb-2" style={{ borderTop: `1px solid ${C.borderSoft}` }}>
+        <div id={panelId} className={mode === "screen" ? "pb-2" : "px-4 pb-2"} style={mode === "screen" ? undefined : { borderTop: `1px solid ${C.borderSoft}` }}>
           {hasActualQuotes && (
             <div className="pt-3 mb-3 rounded-xl p-3" style={{ background: C.bg }}>
               <p className="text-[14px] mb-1.5 font-semibold" style={{ color: C.text, fontFamily: "Assistant, sans-serif" }}>
@@ -4081,6 +4142,7 @@ function Estimator({ user, onLogout }) {
   const [quantities, setQuantities] = useState({});
   const [categoryTiers, setCategoryTiers] = useState({}); // { [categoryName]: "low"|"mid"|"high" }
   const [openCats, setOpenCats] = useState({});
+  const [openCategory, setOpenCategory] = useState(null); // category name shown on its own screen
   const [dashExpanded, setDashExpanded] = useState(false);
   const [showSummary, setShowSummary] = useState(false);
   const [search, setSearch] = useState("");
@@ -4350,6 +4412,61 @@ function Estimator({ user, onLogout }) {
   const meta = DATA.meta[roomType];
   const activeProject = projects.find((p) => p.id === activeProjectId) || null;
 
+  const renderCategory = (cat, mode) => (
+              <CategoryAccordion
+                key={cat.name}
+                mode={mode}
+                category={cat}
+                quantities={quantities}
+                onQtyChange={(id, v) =>
+                  setQuantities((q) => ({ ...q, [id]: v }))
+                }
+                isOpen={mode === "screen" || !!openCats[cat.name] || !!search.trim()}
+                onToggle={() => {
+                  if (mode === "card") {
+                    setOpenCategory(cat.name);
+                    window.scrollTo({ top: 0 });
+                  } else setOpenCats((o) => ({ ...o, [cat.name]: !o[cat.name] }));
+                }}
+                tier={getCatTier(cat.name)}
+                // Choosing a category tier also clears any manual per-item picks
+                // inside that category, so the category button always "wins".
+                onTierChange={(t) =>
+                  setCategoryTiers((ct) => {
+                    const overrides = { ...(ct.__items || {}) };
+                    cat.items.forEach((it) => delete overrides[it.id]);
+                    return { ...ct, [cat.name]: t, __items: overrides };
+                  })
+                }
+                itemTiers={categoryTiers.__items || {}}
+                onItemTierChange={(itemId, t) =>
+                  setCategoryTiers((ct) => {
+                    const overrides = { ...(ct.__items || {}) };
+                    if (t === (ct[cat.name] || "mid")) delete overrides[itemId];
+                    else overrides[itemId] = t;
+                    return { ...ct, __items: overrides };
+                  })
+                }
+                use2026={use2026}
+                onFocusChange={handleFocusChange}
+                procurementItems={procurementItems}
+                source={categorySource[cat.name] || "estimate"}
+                onSourceChange={(src) =>
+                  setCategorySource((cs) => ({ ...cs, [cat.name]: src }))
+                }
+                floorAccess={floorAccess}
+                onSelectQuote={(itemId, quoteId) =>
+                  setProcurementItems((prev) =>
+                    prev.map((it) =>
+                      it.id !== itemId
+                        ? it
+                        : { ...it, quotes: it.quotes.map((q) => ({ ...q, selected: q.id === quoteId })) }
+                    )
+                  )
+                }
+              />
+  );
+
   const requestResetEstimate = () => {
     setConfirmDialog({
       message:
@@ -4374,10 +4491,10 @@ function Estimator({ user, onLogout }) {
   };
 
   return (
-    <div dir="rtl" lang="he" className="min-h-screen" style={{ background: C.bg, paddingBottom: "calc(var(--tabbar-h) + 190px)" }}>
+    <div dir="rtl" lang="he" className="min-h-screen" style={{ background: C.bg, paddingBottom: "calc(var(--tabbar-h) + 24px)" }}>
       <header
-        className="sticky top-0 z-30 px-4 pt-3 pb-3"
-        style={{ background: C.bg, borderBottom: `1px solid ${C.borderSoft}` }}
+        className="px-4 pt-3 pb-2"
+        style={{ background: C.bg }}
       >
         <div className="flex items-center justify-between mb-2">
           <div className="min-w-0">
@@ -4401,7 +4518,7 @@ function Estimator({ user, onLogout }) {
           </div>
         </div>
 
-        {activeView === "estimate" && (
+        {activeView === "estimate" && !openCategory && (
         <>
         <label htmlFor="item-search" className="sr-only">
           חיפוש פריט
@@ -4450,17 +4567,100 @@ function Estimator({ user, onLogout }) {
         {activeView === "guide" && (
           <GuideTab roomType={activeProjectId} blendedTotal={blendedTotal} onOpenLead={() => setShowLead(true)} />
         )}
-        {activeView === "estimate" && (
+        {activeView === "estimate" && openCategory && !search.trim() && (() => {
+          const cat = categories.find((c) => c.name === openCategory);
+          if (!cat) return null;
+          return (
+            <div>
+              <div className="flex items-center justify-between gap-3 mb-3">
+                <button
+                  type="button"
+                  onClick={() => { setOpenCategory(null); window.scrollTo({ top: 0 }); }}
+                  className={`flex items-center gap-1.5 px-3 py-2 min-h-[44px] rounded-xl text-sm font-bold ${FOCUS_RING}`}
+                  style={{ background: C.chip, color: C.text, fontFamily: "Heebo, sans-serif" }}
+                >
+                  <span aria-hidden="true">›</span> חזרה
+                </button>
+                <p className="text-sm font-bold" style={{ color: C.accentText, fontFamily: "Heebo, sans-serif" }}>
+                  סה"כ אומדן: ₪{fmt(blendedTotal)}
+                </p>
+              </div>
+              <h2 className="text-xl font-extrabold mb-3 flex items-center gap-2" style={{ color: C.text, fontFamily: "Heebo, sans-serif" }}>
+                <span aria-hidden="true">{catIcon(cat.name)}</span>
+                {cat.name}
+              </h2>
+              {renderCategory(cat, "screen")}
+              <button
+                type="button"
+                onClick={() => { setOpenCategory(null); window.scrollTo({ top: 0 }); }}
+                className={`w-full mt-4 py-3.5 min-h-[52px] rounded-xl text-base font-extrabold ${FOCUS_RING}`}
+                style={{ background: C.accent, color: C.cardAlt, fontFamily: "Heebo, sans-serif" }}
+              >
+                סיימתי · חזרה לקטגוריות
+              </button>
+            </div>
+          );
+        })()}
+        {activeView === "estimate" && !(openCategory && !search.trim()) && (
           <>
             <HeroTotal ref={setHeroRef} total={blendedTotal} chosen={chosenCount} count={totalCount} title={meta.title} use2026={use2026} />
-            <button
-              type="button"
-              onClick={requestResetEstimate}
-              className={`w-full mb-3 py-3 min-h-[48px] rounded-xl text-sm font-bold ${FOCUS_RING}`}
-              style={{ background: C.chip, color: C.danger, border: `1px solid ${C.border}`, fontFamily: "Heebo, sans-serif" }}
-            >
-              ↺ איפוס האומדן (חזרה ל-₪0)
-            </button>
+            {chosenCount === 0 && (
+              <div className="rounded-2xl p-4 mb-3" style={{ background: C.card, border: `1px solid ${C.borderSoft}` }}>
+                <p className="font-extrabold text-base mb-3" style={{ color: C.text, fontFamily: "Heebo, sans-serif" }}>
+                  איך זה עובד? 3 צעדים
+                </p>
+                {[
+                  ["1", "בחרו קטגוריה", "למשל ריצופים, מטבח או חשמל"],
+                  ["2", "מלאו כמויות ורמת גימור", "בנוי, גבוה או פרימיום"],
+                  ["3", "קבלו סכום", "הסכום מתעדכן למעלה בזמן אמת"],
+                ].map(([n, t, d]) => (
+                  <div key={n} className="flex items-center gap-3 mb-2.5 last:mb-0">
+                    <span
+                      aria-hidden="true"
+                      className="w-8 h-8 shrink-0 rounded-full flex items-center justify-center text-sm font-extrabold"
+                      style={{ background: C.accentSoft, color: C.accentText, fontFamily: "Heebo, sans-serif" }}
+                    >
+                      {n}
+                    </span>
+                    <span className="min-w-0">
+                      <span className="block text-sm font-bold" style={{ color: C.text, fontFamily: "Heebo, sans-serif" }}>{t}</span>
+                      <span className="block text-[14px]" style={{ color: C.textFaint, fontFamily: "Assistant, sans-serif" }}>{d}</span>
+                    </span>
+                  </div>
+                ))}
+                <button
+                  type="button"
+                  onClick={() => document.getElementById("categories")?.scrollIntoView({ behavior: "smooth", block: "start" })}
+                  className={`w-full mt-4 py-3.5 min-h-[52px] rounded-xl text-base font-extrabold ${FOCUS_RING}`}
+                  style={{ background: C.accent, color: C.cardAlt, fontFamily: "Heebo, sans-serif" }}
+                >
+                  התחל כאן ↓
+                </button>
+              </div>
+            )}
+            <div className="flex gap-2 mb-3">
+              <button
+                type="button"
+                onClick={() => setShowSummary(true)}
+                className={`flex-1 py-3 min-h-[48px] rounded-xl text-sm font-bold ${FOCUS_RING}`}
+                style={{ background: C.chip, color: C.text, border: `1px solid ${C.border}`, fontFamily: "Heebo, sans-serif" }}
+              >
+                📄 סיכום וייצוא
+              </button>
+              <button
+                type="button"
+                onClick={requestResetEstimate}
+                className={`flex-1 py-3 min-h-[48px] rounded-xl text-sm font-bold ${FOCUS_RING}`}
+                style={{ background: C.chip, color: C.danger, border: `1px solid ${C.border}`, fontFamily: "Heebo, sans-serif" }}
+              >
+                ↺ איפוס
+              </button>
+            </div>
+            <details className="mb-3 rounded-2xl" style={{ background: C.card, border: `1px solid ${C.borderSoft}` }}>
+              <summary className="px-4 py-3.5 min-h-[48px] text-sm font-bold cursor-pointer" style={{ color: C.text, fontFamily: "Heebo, sans-serif" }}>
+                ⚙️ הגדרות הדירה (גודל, קומה, מחירי 2026)
+              </summary>
+              <div className="px-3 pb-3">
             <div
               className="rounded-xl px-3 py-3 mb-3"
               style={{ background: C.card, border: `1px solid ${C.border}` }}
@@ -4609,104 +4809,21 @@ function Estimator({ user, onLogout }) {
               </button>
             </div>
 
+              </div>
+            </details>
+
             <ConsultationBanner onOpen={() => setShowLead(true)} />
             <StudioIntroCard />
-            <p
-              className="text-xs mb-3 leading-relaxed"
-              style={{ color: C.textFaint, fontFamily: "Assistant, sans-serif" }}
-            >
-              בכל קטגוריה למטה אפשר לבחור בנפרד את רמת הגימור (בנוי / גבוה /
-              פרימיום) — פתחו את הקטגוריה ובחרו.
-            </p>
-            {filteredCategories.map((cat) => (
-              <CategoryAccordion
-                key={cat.name}
-                category={cat}
-                quantities={quantities}
-                onQtyChange={(id, v) =>
-                  setQuantities((q) => ({ ...q, [id]: v }))
-                }
-                isOpen={!!openCats[cat.name] || !!search.trim()}
-                onToggle={() =>
-                  setOpenCats((o) => ({ ...o, [cat.name]: !o[cat.name] }))
-                }
-                tier={getCatTier(cat.name)}
-                // Choosing a category tier also clears any manual per-item picks
-                // inside that category, so the category button always "wins".
-                onTierChange={(t) =>
-                  setCategoryTiers((ct) => {
-                    const overrides = { ...(ct.__items || {}) };
-                    cat.items.forEach((it) => delete overrides[it.id]);
-                    return { ...ct, [cat.name]: t, __items: overrides };
-                  })
-                }
-                itemTiers={categoryTiers.__items || {}}
-                onItemTierChange={(itemId, t) =>
-                  setCategoryTiers((ct) => {
-                    const overrides = { ...(ct.__items || {}) };
-                    if (t === (ct[cat.name] || "mid")) delete overrides[itemId];
-                    else overrides[itemId] = t;
-                    return { ...ct, __items: overrides };
-                  })
-                }
-                use2026={use2026}
-                onFocusChange={handleFocusChange}
-                procurementItems={procurementItems}
-                source={categorySource[cat.name] || "estimate"}
-                onSourceChange={(src) =>
-                  setCategorySource((cs) => ({ ...cs, [cat.name]: src }))
-                }
-                floorAccess={floorAccess}
-                onSelectQuote={(itemId, quoteId) =>
-                  setProcurementItems((prev) =>
-                    prev.map((it) =>
-                      it.id !== itemId
-                        ? it
-                        : { ...it, quotes: it.quotes.map((q) => ({ ...q, selected: q.id === quoteId })) }
-                    )
-                  )
-                }
-              />
-            ))}
+            <h2 id="categories" className="text-lg font-extrabold mb-3 mt-2" style={{ color: C.text, fontFamily: "Heebo, sans-serif", scrollMarginTop: "130px" }}>
+              קטגוריות
+            </h2>
+            {search.trim()
+              ? filteredCategories.map((cat) => renderCategory(cat, "accordion"))
+              : filteredCategories.map((cat) => renderCategory(cat, "card"))}
           </>
         )}
       </main>
 
-      {activeView === "estimate" && (
-        <Dashboard
-        blendedTotal={blendedTotal}
-        uniformTotals={uniformTotals}
-        expanded={dashExpanded}
-        setExpanded={setDashExpanded}
-        onOpenSummary={() => setShowSummary(true)}
-        chosenCount={chosenCount}
-        totalCount={totalCount}
-        meta={meta}
-        categories={categories}
-        quantities={quantities}
-        categoryTiers={categoryTiers}
-        use2026={use2026}
-        floorAccess={floorAccess}
-        hidden={inputFocused || heroVisible}
-        onBulkSetTier={(t) => {
-          const all = {};
-          categories.forEach((c) => (all[c.name] = t));
-          setCategoryTiers(all);
-        }}
-        onReset={() => {
-          setConfirmDialog({
-            message: "לאפס את כל הכמויות ורמות הגימור שהוזנו לפרויקט הזה?",
-            onConfirm: () => {
-              setQuantities({});
-              setCategoryTiers({});
-              setCategorySource({});
-              clearProjectState(activeProjectId);
-              setConfirmDialog(null);
-            },
-          });
-        }}
-        />
-      )}
 
       {activeView === "estimate" && showSummary && (
         <SummaryPanel
@@ -4718,7 +4835,7 @@ function Estimator({ user, onLogout }) {
           onClose={() => setShowSummary(false)}
         />
       )}
-      <BottomTabs active={activeView} onChange={(v) => { setActiveView(v); window.scrollTo({ top: 0 }); }} hidden={inputFocused} />
+      <BottomTabs active={activeView} onChange={(v) => { if (v === "estimate") setOpenCategory(null); setActiveView(v); window.scrollTo({ top: 0 }); }} hidden={inputFocused} />
       {showOnboarding && <OnboardingModal onClose={closeOnboarding} />}
       {showLead && (
         <ConsultationModal
