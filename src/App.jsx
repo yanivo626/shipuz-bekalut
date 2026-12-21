@@ -4441,6 +4441,7 @@ function EstimatorInner({ user, onLogout }) {
   }, []);
 
   const [priceOverrides, setPriceOverrides] = useState({});
+  const [stateLoadedFor, setStateLoadedFor] = useState(null);
   useEffect(() => {
     let alive = true;
     supabase
@@ -4499,15 +4500,18 @@ function EstimatorInner({ user, onLogout }) {
   useEffect(() => {
     if (stage !== "app" || !activeProjectId || !roomType) return;
     let cancelled = false;
+    setStateLoadedFor(null);
     loadProjectState(activeProjectId).then((saved) => {
       if (!cancelled) {
         if (saved) {
+          setStateLoadedFor(activeProjectId);
           setQuantities(saved.quantities || {});
           setCategoryTiers(saved.categoryTiers || {});
           setActualArea(saved.actualArea || DATA.meta[roomType].defaultArea);
           setCategorySource(saved.categorySource || {});
           setFloorAccess(saved.floorAccess || { floor: 0, hasElevator: true, hasParking: true });
         } else {
+          // load failed: do NOT enable saving, or empty state would overwrite the real data
           setActualArea(DATA.meta[roomType].defaultArea);
           setCategorySource({});
           setFloorAccess({ floor: 0, hasElevator: true, hasParking: true });
@@ -4522,12 +4526,13 @@ function EstimatorInner({ user, onLogout }) {
   // debounce-save quantities + tier choices + apartment size + price-source + floor/access together
   useEffect(() => {
     if (stage !== "app" || !activeProjectId) return;
+    if (stateLoadedFor !== activeProjectId) return;
     if (saveTimer.current) clearTimeout(saveTimer.current);
     saveTimer.current = setTimeout(() => {
       saveProjectState(activeProjectId, { quantities, categoryTiers, actualArea, categorySource, floorAccess });
     }, 500);
     return () => clearTimeout(saveTimer.current);
-  }, [quantities, categoryTiers, actualArea, categorySource, floorAccess, stage, activeProjectId]);
+  }, [quantities, categoryTiers, actualArea, categorySource, floorAccess, stage, activeProjectId, stateLoadedFor]);
 
   // load/save procurement items (shared between the Procurement tab and the
   // estimate's per-category "actual quotes" picker)
