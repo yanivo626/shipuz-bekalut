@@ -5698,10 +5698,10 @@ export default function App() {
         <button
           type="button"
           onClick={() => setShowPrices(true)}
-          className="fixed top-3 left-20 z-40 text-xs font-bold px-3 py-2 min-h-[36px] rounded-full shadow"
+          className="fixed top-3 left-20 z-40 text-xs font-bold px-3 py-2 min-h-[36px] rounded-full shadow whitespace-nowrap"
           style={{ background: C.chip, color: C.text, border: `1px solid ${C.border}`, fontFamily: "Heebo, sans-serif" }}
         >
-          מחירון
+          ✏️ עריכת מחירים
         </button>
       )}
       <Estimator user={session.user} onLogout={() => supabase.auth.signOut()} />

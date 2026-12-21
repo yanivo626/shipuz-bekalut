@@ -57,14 +57,20 @@ export default function PricesAdmin({ C, onBack }) {
     <div dir="rtl" lang="he" className="min-h-screen px-4 py-4" style={{ background: C.bg, color: C.text }}>
       <div className="max-w-2xl mx-auto">
         <div className="flex items-center justify-between mb-3">
-          <h1 className="text-xl font-extrabold" style={{ fontFamily: "Heebo, sans-serif" }}>מחירון</h1>
+          <h1 className="text-xl font-extrabold" style={{ fontFamily: "Heebo, sans-serif" }}>✏️ עריכת מחירים</h1>
           <button type="button" onClick={onBack} className="px-4 min-h-[44px] rounded-xl text-sm font-bold" style={{ background: C.chip, color: C.text }}>
             חזרה
           </button>
         </div>
-        <p className="text-sm mb-3" style={{ color: C.textMuted }}>
-          מחיר ליחידה לפני מע"מ, במחירי הבסיס (2024). השינוי חל מיד על כל המשתמשים, וכל שינוי נשמר בהיסטוריה. שדה ריק משאיר את מחיר הבסיס.
-        </p>
+        <div className="rounded-2xl p-4 mb-3 text-sm" style={{ background: C.accentSoft, color: C.accentText }}>
+          <p className="font-bold mb-1">איך מזינים מחיר ידנית?</p>
+          <ol className="list-decimal pr-5 space-y-1">
+            <li>מחפשים פריט למטה (למשל "ריצוף").</li>
+            <li>כותבים מחיר חדש בשדה של הרמה: בינוני, גבוה או פרימיום. שדה ריק משאיר את מחיר הבסיס, שמוצג באפור.</li>
+            <li>לוחצים "שמירה". השינוי חל מיד על כל המשתמשים.</li>
+          </ol>
+          <p className="mt-2">המחיר הוא ליחידה, לפני מע"מ, במחירי 2024. האפליקציה מוסיפה עליו את עדכון 2026. כל שינוי נשמר בהיסטוריה.</p>
+        </div>
         <input
           value={q}
           onChange={(e) => setQ(e.target.value)}
