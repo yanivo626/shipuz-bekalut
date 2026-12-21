@@ -16,10 +16,13 @@ alter table public.subscriptions enable row level security;
 drop policy if exists "users read own subscription" on public.subscriptions;
 create policy "users read own subscription"
   on public.subscriptions for select
-  using (auth.uid() = user_id);
+  using ((select auth.uid()) = user_id);
 
 -- פונקציית עזר: האם המשתמש בפרימיום פעיל?
-create or replace function public.is_premium(uid uuid)
+create schema if not exists private;
+grant usage on schema private to authenticated;
+
+create or replace function private.is_premium(uid uuid)
 returns boolean
 language sql
 stable
@@ -34,16 +37,19 @@ as $$
       and (s.expires_at is null or s.expires_at > now())
   );
 $$;
+revoke all on function private.is_premium(uuid) from public, anon;
+grant execute on function private.is_premium(uuid) to authenticated;
 
 -- אכיפה בצד השרת: משתמש חינמי יכול ליצור פרויקט אחד בלבד.
 drop policy if exists "users can insert their own projects" on public.projects;
 create policy "users can insert their own projects"
   on public.projects for insert
+  to authenticated
   with check (
-    auth.uid() = user_id
+    (select auth.uid()) = user_id
     and (
-      public.is_premium(auth.uid())
-      or (select count(*) from public.projects p where p.user_id = auth.uid()) < 1
+      private.is_premium((select auth.uid()))
+      or (select count(*) from public.projects p where p.user_id = (select auth.uid())) < 1
     )
   );
 
