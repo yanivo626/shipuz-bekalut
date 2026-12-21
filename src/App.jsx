@@ -573,12 +573,58 @@ const HeroTotal = React.forwardRef(function HeroTotal({ total, chosen, count, ti
   );
 });
 
-function AccountPanel({ projectTitle, onReset, onProjects, onLogout, onConsult }) {
+function ShareModal({ projectId, onClose }) {
+  const [members, setMembers] = useState([]);
+  const [email, setEmail] = useState("");
+  const [msg, setMsg] = useState("");
+  const load = async () => {
+    const { data } = await supabase.from("project_members").select("email").eq("project_id", projectId);
+    setMembers((data || []).map((m) => m.email));
+  };
+  useEffect(() => { load(); }, [projectId]);
+  const add = async () => {
+    const e = email.trim().toLowerCase();
+    if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(e)) { setMsg("כתובת מייל לא תקינה"); return; }
+    const { error } = await supabase.from("project_members").insert({ project_id: projectId, email: e });
+    if (error) { setMsg(error.code === "23505" ? "המייל כבר ברשימה" : "ההוספה נכשלה, נסו שוב"); return; }
+    setEmail(""); setMsg("נוסף. הכניסה היא עם אותו מייל (סיסמה או Google)."); load();
+  };
+  const remove = async (e) => {
+    await supabase.from("project_members").delete().eq("project_id", projectId).eq("email", e);
+    load();
+  };
+  return (
+    <div className="fixed inset-0 z-50 flex items-end sm:items-center justify-center p-4" style={{ background: "rgba(0,0,0,.5)" }} role="dialog" aria-modal="true" aria-label="שיתוף הפרויקט" onClick={onClose}>
+      <div className="w-full max-w-md rounded-3xl p-5" style={{ background: C.card, color: C.text, fontFamily: "Assistant, sans-serif" }} onClick={(ev) => ev.stopPropagation()}>
+        <h3 className="text-xl font-extrabold mb-1" style={{ fontFamily: "Heebo, sans-serif" }}>שיתוף הפרויקט</h3>
+        <p className="text-sm mb-3" style={{ color: C.textMuted }}>מי שמוסיפים כאן יראה ויערוך את אותו אומדן, רכש ומסמכים. מחיקת הפרויקט נשארת רק אצלך.</p>
+        <div className="flex gap-2 mb-2">
+          <input type="email" dir="ltr" value={email} onChange={(ev) => setEmail(ev.target.value)} placeholder="email@example.com" aria-label="מייל של המוזמן/ת" className={`flex-1 min-w-0 rounded-xl px-3 min-h-[48px] ${FOCUS_RING}`} style={{ border: `1px solid ${C.border}`, background: C.cardAlt, color: C.text, fontSize: 16 }} />
+          <button type="button" onClick={add} className={`px-4 rounded-xl font-bold min-h-[48px] ${FOCUS_RING}`} style={{ background: C.accent, color: C.cardAlt }}>הוספה</button>
+        </div>
+        {msg && <p className="text-sm mb-2" role="status" style={{ color: C.textMuted }}>{msg}</p>}
+        <ul className="mb-3">
+          {members.map((m) => (
+            <li key={m} className="flex items-center justify-between py-2" style={{ borderBottom: `1px solid ${C.borderSoft}` }}>
+              <span dir="ltr">{m}</span>
+              <button type="button" onClick={() => remove(m)} className={`text-sm font-bold ${FOCUS_RING}`} style={{ color: C.danger }}>הסרה</button>
+            </li>
+          ))}
+          {members.length === 0 && <li className="text-sm" style={{ color: C.textMuted }}>עדיין לא שיתפת עם אף אחד.</li>}
+        </ul>
+        <button type="button" onClick={onClose} className={`w-full min-h-[48px] rounded-xl font-bold ${FOCUS_RING}`} style={{ background: C.accentSoft, color: C.accentText }}>סגירה</button>
+      </div>
+    </div>
+  );
+}
+
+function AccountPanel({ projectTitle, projectId, isOwner, onReset, onProjects, onLogout, onConsult }) {
   const [dark, toggleTheme] = useTheme();
   const { premium, openUpgrade } = usePlan();
   const [a11yOpen, setA11yOpen] = useState(false);
   const [legal, setLegal] = useState(null);
   const [usage, setUsage] = useState(null);
+  const [shareOpen, setShareOpen] = useState(false);
   useEffect(() => {
     let alive = true;
     (async () => {
@@ -629,6 +675,12 @@ function AccountPanel({ projectTitle, onReset, onProjects, onLogout, onConsult }
           <span>{premium ? "המנוי שלי: פרימיום ✨" : "המנוי שלי: חינמי · שדרוג לפרימיום"}</span>
           <span aria-hidden="true">{premium ? "✓" : "←"}</span>
         </button>
+        {isOwner && (
+          <button type="button" className={`${row} ${FOCUS_RING}`} style={rowStyle} onClick={() => (premium ? setShareOpen(true) : openUpgrade("sharing"))}>
+            <span>שיתוף הפרויקט עם בן/בת זוג {premium ? "" : "· פרימיום"}</span>
+            <span aria-hidden="true">👥</span>
+          </button>
+        )}
         {usage && (
           <div className="px-4 py-3" style={rowStyle}>
             <div className="flex justify-between text-sm font-semibold mb-2">
@@ -674,6 +726,7 @@ function AccountPanel({ projectTitle, onReset, onProjects, onLogout, onConsult }
           <span>יציאה מהחשבון</span>
         </button>
       </div>
+      {shareOpen && <ShareModal projectId={projectId} onClose={() => setShareOpen(false)} />}
       {a11yOpen && <AccessibilityModal C={C} onClose={() => setA11yOpen(false)} onOpenStatement={() => { setA11yOpen(false); setLegal("accessibility"); }} />}
       {legal && <LegalModal kind={legal} onClose={() => setLegal(null)} C={C} />}
     </div>
@@ -799,7 +852,7 @@ async function loadProjectsList() {
   try {
     const { data, error } = await supabase
       .from("projects")
-      .select("id, client_name, room_type, disclaimer_accepted, created_at")
+      .select("id, client_name, room_type, disclaimer_accepted, created_at, user_id")
       .order("created_at", { ascending: false });
     if (error || !data) return null;
     return data.map((p) => ({
@@ -808,6 +861,7 @@ async function loadProjectsList() {
       roomType: p.room_type,
       disclaimerAccepted: p.disclaimer_accepted,
       createdAt: p.created_at,
+      ownerId: p.user_id,
     }));
   } catch {
     return null;
@@ -826,6 +880,7 @@ async function createProjectRow(userId, clientName, roomType) {
     roomType: data.room_type,
     disclaimerAccepted: data.disclaimer_accepted,
     createdAt: data.created_at,
+    ownerId: userId,
   };
 }
 async function deleteProjectRow(projectId) {
@@ -1157,7 +1212,7 @@ function PageHeader() {
 // Each project belongs to a client, so two different clients renovating the
 // same apartment size never share (and overwrite) each other's data — all
 // storage is namespaced by project.id, not just the room type.
-function ProjectListScreen({ projects, onOpenProject, onCreateProject, onDeleteProject }) {
+function ProjectListScreen({ projects, onOpenProject, onCreateProject, onDeleteProject, currentUserId }) {
   const [creating, setCreating] = useState(false);
   const [clientName, setClientName] = useState("");
 
@@ -1252,6 +1307,11 @@ function ProjectListScreen({ projects, onOpenProject, onCreateProject, onDeleteP
                       {meta ? meta.rooms : "?"}
                     </span>
                   </button>
+                  {p.ownerId && p.ownerId !== currentUserId ? (
+                    <p className="w-full text-xs py-2 text-center border-t" style={{ color: C.textMuted, borderColor: C.borderSoft, fontFamily: "Assistant, sans-serif" }}>
+                      פרויקט משותף איתך
+                    </p>
+                  ) : (
                   <button
                     onClick={() => onDeleteProject(p.id, p.clientName)}
                     aria-label={`מחיקת פרויקט ${p.clientName}`}
@@ -1260,6 +1320,7 @@ function ProjectListScreen({ projects, onOpenProject, onCreateProject, onDeleteP
                   >
                     מחיקת פרויקט
                   </button>
+                  )}
                 </div>
               );
             })}
@@ -4228,6 +4289,7 @@ async function fetchSubscription(userId) {
 const UPGRADE_COPY = {
   projects: "בחשבון החינמי אפשר לנהל פרויקט אחד. בפרימיום אפשר לנהל כמה פרויקטים במקביל.",
   procurement: `בחשבון החינמי אפשר לעקוב אחרי ${FREE_LIMITS.procurementItems} פריטי רכש. בפרימיום אין הגבלה.`,
+  sharing: "שיתוף פרויקט עם בן/בת זוג, כך ששניכם רואים ועורכים את אותו אומדן, זמין בפרימיום.",
   general: "פרימיום פותח את כל היכולות של האפליקציה.",
 };
 
@@ -4552,17 +4614,18 @@ function EstimatorInner({ user, onLogout }) {
     return (
       <>
       <ProjectListScreen
+        currentUserId={user.id}
         projects={projects}
         onOpenProject={(id) => {
           const proj = projects.find((p) => p.id === id);
           if (!proj) return;
           setActiveProjectId(id);
           setRoomType(proj.roomType);
-          setStorageContext(user.id, id);
+          setStorageContext(proj.ownerId || user.id, id);
           setStage(proj.disclaimerAccepted ? "app" : "disclaimer");
         }}
         onCreateProject={async (clientName, roomType) => {
-          if (!premium && projects.length >= FREE_LIMITS.projects) {
+          if (!premium && projects.filter((x) => !x.ownerId || x.ownerId === user.id).length >= FREE_LIMITS.projects) {
             openUpgrade("projects");
             return;
           }
@@ -4811,6 +4874,8 @@ function EstimatorInner({ user, onLogout }) {
         {activeView === "account" && (
           <AccountPanel
             projectTitle={`${activeProject ? activeProject.clientName + " · " : ""}${meta.title}`}
+            projectId={activeProjectId}
+            isOwner={!activeProject || !activeProject.ownerId || activeProject.ownerId === user.id}
             onReset={requestResetEstimate}
             onProjects={goToProjects}
             onLogout={onLogout}

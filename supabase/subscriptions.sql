@@ -67,3 +67,5 @@ create policy "users can insert their own projects"
 -- Storage quota (applied via migration storage_quota): free 50MB, premium 1GB, 5MB per file.
 -- Upload policy blocks new uploads once the user's used bytes reach the limit;
 -- public.my_storage_usage() feeds the usage meter in the account tab.
+
+-- Project sharing (migration project_sharing): project_members(project_id,email); members can read/update the project and use its storage folder; owner-only delete; sharing is premium-only.
