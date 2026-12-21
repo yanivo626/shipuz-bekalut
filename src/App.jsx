@@ -5054,14 +5054,6 @@ function EstimatorInner({ user, onLogout }) {
               </button>
               <button
                 type="button"
-                onClick={requestResetEstimate}
-                className={`flex-1 py-3 min-h-[48px] rounded-xl text-sm font-bold ${FOCUS_RING}`}
-                style={{ background: C.chip, color: C.danger, border: `1px solid ${C.border}`, fontFamily: "Heebo, sans-serif" }}
-              >
-                ↺ איפוס
-              </button>
-              <button
-                type="button"
                 onClick={requestFillAverages}
                 className={`py-3 px-3 min-h-[48px] rounded-xl text-xs font-semibold ${FOCUS_RING}`}
                 style={{ background: "transparent", color: C.textMuted, border: `1px solid ${C.border}`, fontFamily: "Heebo, sans-serif" }}
