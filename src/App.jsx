@@ -5056,7 +5056,7 @@ function EstimatorInner({ user, onLogout }) {
                 type="button"
                 onClick={requestResetEstimate}
                 className={`flex-1 py-3 min-h-[48px] rounded-xl text-sm font-bold ${FOCUS_RING}`}
-                style={{ background: C.accent, color: C.cardAlt, fontFamily: "Heebo, sans-serif" }}
+                style={{ background: C.chip, color: C.danger, border: `1px solid ${C.border}`, fontFamily: "Heebo, sans-serif" }}
               >
                 ↺ איפוס
               </button>
