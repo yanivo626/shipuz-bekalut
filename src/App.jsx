@@ -3,6 +3,7 @@ import { supabase } from "./supabaseClient";
 import { DATA } from "./data.js";
 import { LegalModal, LegalLinks, AccessibilityModal, LEGAL_CONTACT_EMAIL } from "./legal.jsx";
 import LeadsDashboard from "./LeadsDashboard.jsx";
+import PricesAdmin from "./PricesAdmin.jsx";
 
 // Optional: URL of the small backend server that connects this app to
 // Google Calendar automatically (no per-event click-through needed).
@@ -4348,7 +4349,37 @@ function EstimatorInner({ user, onLogout }) {
     };
   }, []);
 
-  const categories = roomType ? DATA[roomType] : [];
+  const [priceOverrides, setPriceOverrides] = useState({});
+  useEffect(() => {
+    let alive = true;
+    supabase
+      .from("price_overrides")
+      .select("item_id,low,mid,high")
+      .then(({ data }) => {
+        if (!alive || !data) return;
+        const m = {};
+        data.forEach((r) => (m[r.item_id] = r));
+        setPriceOverrides(m);
+      });
+    return () => { alive = false; };
+  }, []);
+  const categories = useMemo(() => {
+    const base = roomType ? DATA[roomType] || [] : [];
+    if (!Object.keys(priceOverrides).length) return base;
+    return base.map((c) => ({
+      ...c,
+      items: c.items.map((it) => {
+        const o = priceOverrides[it.id];
+        if (!o) return it;
+        return {
+          ...it,
+          low: o.low ?? it.low,
+          mid: o.mid ?? it.mid,
+          high: o.high ?? it.high,
+        };
+      }),
+    }));
+  }, [roomType, priceOverrides]);
 
   const getCatTier = (name) => categoryTiers[name] || "mid";
 
@@ -5426,6 +5457,7 @@ export default function App() {
   const [legal, setLegal] = useState(null);
   const [isAdmin, setIsAdmin] = useState(false);
   const [showLeads, setShowLeads] = useState(false);
+  const [showPrices, setShowPrices] = useState(false);
 
   // האם המשתמשת מנהלת (מופיעה בטבלת lead_admins)? רק אז מוצג כפתור הלידים.
   const userId = session && session.user ? session.user.id : null;
@@ -5474,6 +5506,10 @@ export default function App() {
     return <ResetPasswordScreen onDone={() => setRecovering(false)} />;
   }
 
+  if (isAdmin && showPrices) {
+    return <PricesAdmin C={C} onBack={() => setShowPrices(false)} />;
+  }
+
   if (isAdmin && showLeads) {
     return <LeadsDashboard C={C} onBack={() => setShowLeads(false)} />;
   }
@@ -5488,6 +5524,16 @@ export default function App() {
           style={{ background: C.accent, color: C.cardAlt, fontFamily: "Heebo, sans-serif" }}
         >
           לידים
+        </button>
+      )}
+      {isAdmin && (
+        <button
+          type="button"
+          onClick={() => setShowPrices(true)}
+          className="fixed top-3 left-20 z-40 text-xs font-bold px-3 py-2 min-h-[36px] rounded-full shadow"
+          style={{ background: C.chip, color: C.text, border: `1px solid ${C.border}`, fontFamily: "Heebo, sans-serif" }}
+        >
+          מחירון
         </button>
       )}
       <Estimator user={session.user} onLogout={() => supabase.auth.signOut()} />
