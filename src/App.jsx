@@ -618,13 +618,53 @@ function ShareModal({ projectId, onClose }) {
   );
 }
 
-function AccountPanel({ projectTitle, projectId, isOwner, onReset, onProjects, onLogout, onConsult }) {
+function HistoryModal({ projectId, onRestore, onClose }) {
+  const [rows, setRows] = useState(null);
+  const [pick, setPick] = useState(null);
+  useEffect(() => {
+    (async () => {
+      const { data } = await supabase
+        .from("project_snapshots")
+        .select("id, created_at, quantities, category_tiers, category_source, actual_area, floor_access")
+        .eq("project_id", projectId)
+        .order("created_at", { ascending: false });
+      setRows(data || []);
+    })();
+  }, [projectId]);
+  const fmt = (d) => new Date(d).toLocaleString("he-IL", { dateStyle: "short", timeStyle: "short" });
+  return (
+    <div className="fixed inset-0 z-50 flex items-end sm:items-center justify-center p-4" style={{ background: "rgba(0,0,0,.5)" }} role="dialog" aria-modal="true" aria-label="היסטוריית גרסאות" onClick={onClose}>
+      <div className="w-full max-w-md max-h-[80vh] overflow-auto rounded-3xl p-5" style={{ background: C.card, color: C.text, fontFamily: "Assistant, sans-serif" }} onClick={(ev) => ev.stopPropagation()}>
+        <h3 className="text-xl font-extrabold mb-1" style={{ fontFamily: "Heebo, sans-serif" }}>היסטוריית גרסאות</h3>
+        <p className="text-sm mb-3" style={{ color: C.textMuted }}>האפליקציה שומרת אוטומטית גרסאות קודמות של האומדן (עד 30). אפשר לחזור לכל אחת מהן.</p>
+        {rows === null && <p className="text-sm">טוען...</p>}
+        {rows && rows.length === 0 && <p className="text-sm" style={{ color: C.textMuted }}>עדיין אין גרסאות שמורות. הן נוצרות אחרי שינויים באומדן.</p>}
+        <ul className="mb-3">
+          {(rows || []).map((r) => (
+            <li key={r.id} className="py-2.5 flex items-center justify-between gap-2" style={{ borderBottom: `1px solid ${C.borderSoft}` }}>
+              <span className="text-sm">{fmt(r.created_at)} · {Object.keys(r.quantities || {}).length} סעיפים</span>
+              {pick === r.id ? (
+                <button type="button" onClick={() => { onRestore(r); onClose(); }} className={`px-3 min-h-[40px] rounded-lg text-sm font-bold ${FOCUS_RING}`} style={{ background: C.accent, color: C.cardAlt }}>לאשר שחזור</button>
+              ) : (
+                <button type="button" onClick={() => setPick(r.id)} className={`px-3 min-h-[40px] rounded-lg text-sm font-bold ${FOCUS_RING}`} style={{ background: C.accentSoft, color: C.accentText }}>שחזור</button>
+              )}
+            </li>
+          ))}
+        </ul>
+        <button type="button" onClick={onClose} className={`w-full min-h-[48px] rounded-xl font-bold ${FOCUS_RING}`} style={{ background: C.accentSoft, color: C.accentText }}>סגירה</button>
+      </div>
+    </div>
+  );
+}
+
+function AccountPanel({ projectTitle, projectId, isOwner, onRestore, onReset, onProjects, onLogout, onConsult }) {
   const [dark, toggleTheme] = useTheme();
   const { premium, openUpgrade } = usePlan();
   const [a11yOpen, setA11yOpen] = useState(false);
   const [legal, setLegal] = useState(null);
   const [usage, setUsage] = useState(null);
   const [shareOpen, setShareOpen] = useState(false);
+  const [historyOpen, setHistoryOpen] = useState(false);
   useEffect(() => {
     let alive = true;
     (async () => {
@@ -681,6 +721,10 @@ function AccountPanel({ projectTitle, projectId, isOwner, onReset, onProjects, o
             <span aria-hidden="true">👥</span>
           </button>
         )}
+        <button type="button" className={`${row} ${FOCUS_RING}`} style={rowStyle} onClick={() => setHistoryOpen(true)}>
+          <span>היסטוריית גרסאות (שחזור)</span>
+          <span aria-hidden="true">🕘</span>
+        </button>
         {usage && (
           <div className="px-4 py-3" style={rowStyle}>
             <div className="flex justify-between text-sm font-semibold mb-2">
@@ -726,6 +770,7 @@ function AccountPanel({ projectTitle, projectId, isOwner, onReset, onProjects, o
           <span>יציאה מהחשבון</span>
         </button>
       </div>
+      {historyOpen && <HistoryModal projectId={projectId} onRestore={onRestore} onClose={() => setHistoryOpen(false)} />}
       {shareOpen && <ShareModal projectId={projectId} onClose={() => setShareOpen(false)} />}
       {a11yOpen && <AccessibilityModal C={C} onClose={() => setA11yOpen(false)} onOpenStatement={() => { setA11yOpen(false); setLegal("accessibility"); }} />}
       {legal && <LegalModal kind={legal} onClose={() => setLegal(null)} C={C} />}
@@ -4896,6 +4941,14 @@ function EstimatorInner({ user, onLogout }) {
           <AccountPanel
             projectTitle={`${activeProject ? activeProject.clientName + " · " : ""}${meta.title}`}
             projectId={activeProjectId}
+            onRestore={(r) => {
+              setQuantities(r.quantities || {});
+              setCategoryTiers(r.category_tiers || {});
+              setCategorySource(r.category_source || {});
+              if (r.actual_area) setActualArea(r.actual_area);
+              if (r.floor_access) setFloorAccess(r.floor_access);
+              setActiveView("estimate");
+            }}
             isOwner={!activeProject || !activeProject.ownerId || activeProject.ownerId === user.id}
             onReset={requestResetEstimate}
             onProjects={goToProjects}

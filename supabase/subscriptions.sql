@@ -69,3 +69,5 @@ create policy "users can insert their own projects"
 -- public.my_storage_usage() feeds the usage meter in the account tab.
 
 -- Project sharing (migration project_sharing): project_members(project_id,email); members can read/update the project and use its storage folder; owner-only delete; sharing is premium-only.
+
+-- Version history (migration project_snapshots): trigger private.snapshot_project keeps up to 30 snapshots per project (every 10 min of changes, and always before quantities are wiped).
