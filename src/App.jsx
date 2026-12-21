@@ -5001,19 +5001,19 @@ function EstimatorInner({ user, onLogout }) {
               </button>
               <button
                 type="button"
-                onClick={requestFillAverages}
+                onClick={requestResetEstimate}
                 className={`flex-1 py-3 min-h-[48px] rounded-xl text-sm font-bold ${FOCUS_RING}`}
-                style={{ background: C.chip, color: C.text, border: `1px solid ${C.border}`, fontFamily: "Heebo, sans-serif" }}
+                style={{ background: C.accent, color: C.cardAlt, fontFamily: "Heebo, sans-serif" }}
               >
-                ✨ כמויות ממוצעות
+                ↺ איפוס
               </button>
               <button
                 type="button"
-                onClick={requestResetEstimate}
-                className={`flex-1 py-3 min-h-[48px] rounded-xl text-sm font-bold ${FOCUS_RING}`}
-                style={{ background: C.chip, color: C.danger, border: `1px solid ${C.border}`, fontFamily: "Heebo, sans-serif" }}
+                onClick={requestFillAverages}
+                className={`py-3 px-3 min-h-[48px] rounded-xl text-xs font-semibold ${FOCUS_RING}`}
+                style={{ background: "transparent", color: C.textMuted, border: `1px solid ${C.border}`, fontFamily: "Heebo, sans-serif" }}
               >
-                ↺ איפוס
+                כמויות ממוצעות
               </button>
             </div>
             <details className="mb-3 rounded-2xl" style={{ background: C.card, border: `1px solid ${C.borderSoft}` }}>
