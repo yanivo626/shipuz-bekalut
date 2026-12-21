@@ -4775,6 +4775,22 @@ function EstimatorInner({ user, onLogout }) {
       },
     });
   };
+  const requestFillAverages = () => {
+    setConfirmDialog({
+      message: "למלא את כל הסעיפים בכמויות ממוצעות לפי גודל הדירה? כמויות שהזנת ידנית יוחלפו. אפשר לתקן כל סעיף אחר כך.",
+      confirmLabel: "מילוי",
+      onConfirm: () => {
+        const ratio = actualArea && meta.defaultArea ? Number(actualArea) / meta.defaultArea : 1;
+        const next = {};
+        categories.forEach((c) => c.items.forEach((it) => {
+          const q = it.scalesWithArea ? it.qty * ratio : it.qty;
+          next[it.id] = Math.round(q * 10) / 10;
+        }));
+        setQuantities(next);
+        setConfirmDialog(null);
+      },
+    });
+  };
   const goToProjects = () => {
     setStage("select");
     setActiveProjectId(null);
@@ -4982,6 +4998,14 @@ function EstimatorInner({ user, onLogout }) {
                 style={{ background: C.chip, color: C.text, border: `1px solid ${C.border}`, fontFamily: "Heebo, sans-serif" }}
               >
                 📄 סיכום וייצוא
+              </button>
+              <button
+                type="button"
+                onClick={requestFillAverages}
+                className={`flex-1 py-3 min-h-[48px] rounded-xl text-sm font-bold ${FOCUS_RING}`}
+                style={{ background: C.chip, color: C.text, border: `1px solid ${C.border}`, fontFamily: "Heebo, sans-serif" }}
+              >
+                ✨ כמויות ממוצעות
               </button>
               <button
                 type="button"
