@@ -578,6 +578,19 @@ function AccountPanel({ projectTitle, onReset, onProjects, onLogout, onConsult }
   const { premium, openUpgrade } = usePlan();
   const [a11yOpen, setA11yOpen] = useState(false);
   const [legal, setLegal] = useState(null);
+  const [usage, setUsage] = useState(null);
+  useEffect(() => {
+    let alive = true;
+    (async () => {
+      try {
+        const { data, error } = await supabase.rpc("my_storage_usage");
+        const r = Array.isArray(data) ? data[0] : data;
+        if (alive && !error && r) setUsage({ used: Number(r.used), quota: Number(r.quota) });
+      } catch {}
+    })();
+    return () => { alive = false; };
+  }, [premium]);
+  const fmtMB = (b) => (b >= 1073741824 ? (b / 1073741824).toFixed(1) + " GB" : Math.max(0.1, b / 1048576).toFixed(b < 10485760 ? 1 : 0) + " MB");
   const row = "w-full flex items-center justify-between px-4 min-h-[56px] text-start text-base font-semibold";
   const rowStyle = { borderBottom: `1px solid ${C.borderSoft}`, color: C.text, fontFamily: "Heebo, sans-serif" };
   return (
@@ -616,6 +629,22 @@ function AccountPanel({ projectTitle, onReset, onProjects, onLogout, onConsult }
           <span>{premium ? "המנוי שלי: פרימיום ✨" : "המנוי שלי: חינמי · שדרוג לפרימיום"}</span>
           <span aria-hidden="true">{premium ? "✓" : "←"}</span>
         </button>
+        {usage && (
+          <div className="px-4 py-3" style={rowStyle}>
+            <div className="flex justify-between text-sm font-semibold mb-2">
+              <span>אחסון מסמכים ותמונות</span>
+              <span style={{ color: C.textMuted }}>{usage.used === 0 ? "0 MB" : fmtMB(usage.used)} מתוך {fmtMB(usage.quota)}</span>
+            </div>
+            <div role="progressbar" aria-valuemin={0} aria-valuemax={100} aria-valuenow={Math.min(100, Math.round((usage.used / usage.quota) * 100))} aria-label="שימוש באחסון" className="h-2.5 rounded-full overflow-hidden" style={{ background: C.border }}>
+              <div className="h-full rounded-full" style={{ width: `${Math.min(100, (usage.used / usage.quota) * 100)}%`, background: usage.used / usage.quota > 0.9 ? C.danger : C.accent }} />
+            </div>
+            {!premium && usage.used / usage.quota > 0.8 && (
+              <button type="button" onClick={() => openUpgrade("general")} className={`mt-2 text-sm font-bold underline ${FOCUS_RING}`} style={{ color: C.accent }}>
+                האחסון כמעט מלא · שדרוג לפרימיום (1GB)
+              </button>
+            )}
+          </div>
+        )}
         <button type="button" className={`${row} ${FOCUS_RING}`} style={rowStyle} onClick={() => setA11yOpen(true)}>
           <span>הגדרות נגישות</span>
           <span aria-hidden="true">♿</span>

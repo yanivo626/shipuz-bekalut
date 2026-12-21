@@ -63,3 +63,7 @@ create policy "users can insert their own projects"
 --
 -- === החזרה לחינמי ===
 -- update public.subscriptions set plan = 'free' where user_id = (select id from auth.users where email = 'customer@example.com');
+
+-- Storage quota (applied via migration storage_quota): free 50MB, premium 1GB, 5MB per file.
+-- Upload policy blocks new uploads once the user's used bytes reach the limit;
+-- public.my_storage_usage() feeds the usage meter in the account tab.
