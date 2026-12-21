@@ -4807,7 +4807,7 @@ function EstimatorInner({ user, onLogout }) {
     setConfirmDialog({
       message:
         `לאפס את האומדן עבור "${meta.title}"? ` +
-        "זה ימחק את כל הכמויות ורמות הגימור שהוזנו (מעקב הרכש, הצ'ק-ליסטים והמסמכים לא יושפעו). הפעולה אינה הפיכה.",
+        "זה ימחק את כל הכמויות ורמות הגימור שהוזנו (מעקב הרכש, הצ'ק-ליסטים והמסמכים לא יושפעו). לפני האיפוס נשמרת גרסה, ואפשר לשחזר אותה בחשבון ← היסטוריית גרסאות.",
       onConfirm: async () => {
         setQuantities({});
         setCategoryTiers({});
@@ -4822,7 +4822,7 @@ function EstimatorInner({ user, onLogout }) {
   };
   const requestFillAverages = () => {
     setConfirmDialog({
-      message: "למלא את כל הסעיפים בכמויות ממוצעות לפי גודל הדירה? כמויות שהזנת ידנית יוחלפו. אפשר לתקן כל סעיף אחר כך.",
+      message: "למלא את כל הסעיפים בכמויות ממוצעות לפי גודל הדירה? כמויות שהזנת ידנית יוחלפו, אבל הגרסה הנוכחית נשמרת ואפשר לשחזר אותה בחשבון ← היסטוריית גרסאות.",
       confirmLabel: "מילוי",
       onConfirm: () => {
         const ratio = actualArea && meta.defaultArea ? Number(actualArea) / meta.defaultArea : 1;
