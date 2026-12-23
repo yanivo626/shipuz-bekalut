@@ -1927,6 +1927,7 @@ function CategoryAccordion({
   onItemTierChange,
   mode = "accordion", // "accordion" | "card" | "screen"
   handled = false,
+  tierChosen = false,
 }) {
   const panelId = useId();
   const mult = catMult(category.name, use2026) * floorAccessMult(category.name, floorAccess);
@@ -1978,7 +1979,7 @@ function CategoryAccordion({
             {useActual
               ? "לפי הצעת מחיר שנבחרה"
               : handled
-              ? `✓ טופל · ${tierLabel}`
+              ? `✓ טופל · ${tierChosen ? tierLabel : "הכמויות עודכנו"}`
               : chosenCount > 0
               ? `${chosenCount} פריטים נבחרו · ${tierLabel}`
               : `${category.items.length} פריטים · עוד לא נבחר`}
@@ -4780,6 +4781,7 @@ function EstimatorInner({ user, onLogout }) {
                 key={cat.name}
                 mode={mode}
                 handled={isHandled(cat)}
+                tierChosen={!!categoryTiers[cat.name]}
                 category={cat}
                 quantities={quantities}
                 onQtyChange={(id, v) =>
