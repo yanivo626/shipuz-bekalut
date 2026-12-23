@@ -813,7 +813,7 @@ async function loadProjectState(projectId) {
   try {
     const { data, error } = await supabase
       .from("projects")
-      .select("quantities, category_tiers, category_source, actual_area, floor_access, use2026")
+      .select("quantities, category_tiers, category_source, actual_area, floor_access, use2026, created_at, updated_at")
       .eq("id", projectId)
       .single();
     if (error || !data) return null;
@@ -824,6 +824,8 @@ async function loadProjectState(projectId) {
       actualArea: data.actual_area,
       floorAccess: data.floor_access,
       use2026: data.use2026,
+      // a project that was never edited since creation starts with average quantities
+      isFresh: Math.abs(new Date(data.updated_at) - new Date(data.created_at)) < 3000,
     };
   } catch {
     return null;
@@ -4550,7 +4552,15 @@ function EstimatorInner({ user, onLogout }) {
       if (!cancelled) {
         if (saved) {
           setStateLoadedFor(activeProjectId);
-          setQuantities(saved.quantities || {});
+          const empty = !saved.quantities || Object.keys(saved.quantities).length === 0;
+          if (empty && saved.isFresh) {
+            const q = {};
+            const ratio = saved.actualArea && DATA.meta[roomType].defaultArea ? Number(saved.actualArea) / DATA.meta[roomType].defaultArea : 1;
+            (DATA[roomType] || []).forEach((c) => c.items.forEach((it) => {
+              q[it.id] = Math.round((it.scalesWithArea ? it.qty * ratio : it.qty) * 10) / 10;
+            }));
+            setQuantities(q);
+          } else setQuantities(saved.quantities || {});
           setCategoryTiers(saved.categoryTiers || {});
           setActualArea(saved.actualArea || DATA.meta[roomType].defaultArea);
           setCategorySource(saved.categorySource || {});
