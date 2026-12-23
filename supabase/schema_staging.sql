@@ -113,8 +113,12 @@ grant execute on function private.is_premium(uuid), private.is_member(uuid), pri
 create policy "view own or shared projects" on public.projects for select to authenticated using ((select auth.uid()) = user_id or private.is_member(id));
 create policy "update own or shared projects" on public.projects for update to authenticated using ((select auth.uid()) = user_id or private.is_member(id)) with check ((select auth.uid()) = user_id or private.is_member(id));
 create policy "users can delete their own projects" on public.projects for delete to authenticated using ((select auth.uid()) = user_id);
+create or replace function private.own_project_count(uid uuid) returns bigint language sql stable security definer set search_path = '' as $$
+  select count(*) from public.projects p where p.user_id = uid;
+$$;
+grant execute on function private.own_project_count(uuid) to authenticated;
 create policy "users can insert their own projects" on public.projects for insert to authenticated
-  with check ((select auth.uid()) = user_id and (private.is_premium((select auth.uid())) or (select count(*) from public.projects p where p.user_id = (select auth.uid())) < 1));
+  with check ((select auth.uid()) = user_id and (private.is_premium((select auth.uid())) or private.own_project_count((select auth.uid())) < 1));
 create policy "owner manages members" on public.project_members for all to authenticated using (private.is_owner(project_id)) with check (private.is_owner(project_id) and private.is_premium((select auth.uid())));
 create policy "member sees own membership" on public.project_members for select to authenticated using (email = lower(coalesce((select auth.jwt()->>'email'),'')));
 

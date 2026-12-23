@@ -71,3 +71,5 @@ create policy "users can insert their own projects"
 -- Project sharing (migration project_sharing): project_members(project_id,email); members can read/update the project and use its storage folder; owner-only delete; sharing is premium-only.
 
 -- Version history (migration project_snapshots): trigger private.snapshot_project keeps up to 30 snapshots per project (every 10 min of changes, and always before quantities are wiped).
+
+-- Fix (migration fix_projects_insert_recursion): insert policy counts projects via private.own_project_count to avoid "infinite recursion in policy for relation projects" (broke project creation after sharing was added).
