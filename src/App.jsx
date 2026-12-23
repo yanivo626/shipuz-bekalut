@@ -1926,6 +1926,7 @@ function CategoryAccordion({
   itemTiers = {},
   onItemTierChange,
   mode = "accordion", // "accordion" | "card" | "screen"
+  handled = false,
 }) {
   const panelId = useId();
   const mult = catMult(category.name, use2026) * floorAccessMult(category.name, floorAccess);
@@ -1976,6 +1977,8 @@ function CategoryAccordion({
           <span className="block text-[14px]" style={{ color: C.textFaint, fontFamily: "Assistant, sans-serif" }}>
             {useActual
               ? "לפי הצעת מחיר שנבחרה"
+              : handled
+              ? `✓ טופל · ${tierLabel}`
               : chosenCount > 0
               ? `${chosenCount} פריטים נבחרו · ${tierLabel}`
               : `${category.items.length} פריטים · עוד לא נבחר`}
@@ -4758,10 +4761,25 @@ function EstimatorInner({ user, onLogout }) {
   const meta = DATA.meta[roomType];
   const activeProject = projects.find((p) => p.id === activeProjectId) || null;
 
+  // A category counts as "handled" once the user touched it: picked a tier,
+  // overrode an item tier, or changed any quantity away from the default.
+  const isHandled = (cat) => {
+    if (categoryTiers[cat.name]) return true;
+    const ov = categoryTiers.__items || {};
+    const ratio = actualArea && meta.defaultArea ? Number(actualArea) / meta.defaultArea : 1;
+    return cat.items.some((it) => {
+      if (ov[it.id]) return true;
+      const q = quantities[it.id];
+      if (q === undefined) return false;
+      const base = Math.round((it.scalesWithArea ? it.qty * ratio : it.qty) * 10) / 10;
+      return Math.abs(q - base) > 0.05;
+    });
+  };
   const renderCategory = (cat, mode) => (
               <CategoryAccordion
                 key={cat.name}
                 mode={mode}
+                handled={isHandled(cat)}
                 category={cat}
                 quantities={quantities}
                 onQtyChange={(id, v) =>
@@ -5234,7 +5252,9 @@ function EstimatorInner({ user, onLogout }) {
             </h2>
             {search.trim()
               ? filteredCategories.map((cat) => renderCategory(cat, "accordion"))
-              : filteredCategories.map((cat) => renderCategory(cat, "card"))}
+              : [...filteredCategories]
+                  .sort((a, b) => Number(isHandled(b)) - Number(isHandled(a)))
+                  .map((cat) => renderCategory(cat, "card"))}
           </>
         )}
       </main>
